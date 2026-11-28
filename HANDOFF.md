@@ -204,3 +204,12 @@ is in `docs/specification/`.
   saw it; no answer yet. Step 3 was tested and pushed (a6b64a3) since.
 - **O8 shows roles set to Private**, for the time being, by the owner's ruling
   of November 1, 2026 (spec v1.08). Revisit after review.
+
+- 2026-11-28: the Event page (screen 1) ruled (spec v1.10 draft 16B.6): the
+  event's name on Organization home (O1) opens it; it shows date, location,
+  description, the Event Chair, a link to the Event board, and Event
+  participants, Stations and Register for this event marked "Not yet
+  available"; Pay to participate hidden; Manage event stays on O1 for now.
+  Every event participant may open the event participants list. Built
+  (`frontend/src/pages/event/EventPage.tsx`, route `/events/:id`, reads the
+  Event board; no backend change), checks green, uncommitted, awaiting his test.

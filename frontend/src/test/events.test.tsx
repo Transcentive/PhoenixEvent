@@ -494,3 +494,46 @@ describe("Removals from the event board", () => {
     expect(sent).toEqual({ person: "m2" });
   });
 });
+
+describe("Event page (screen 1)", () => {
+  const BOARD = {
+    event: { id: "e1", name: "Turkey Triathlon", date: "2026-11-26", location: "Park", description: "A race for all ages.", board_capacity: 5, visibility: "private", board_order: "chair_first", can_edit: false, formed: false },
+    seats: [{ id: "c1", name: "Dana Lee", position: "chair", deputy: false }],
+    seats_taken: 1,
+    event_admin_holds_seat: false,
+    formed: false,
+    candidates: [],
+    can_appoint_chair: false,
+    can_record_chair: false,
+    can_appoint_members: false,
+    can_appoint_admin: false,
+    can_remove: false,
+    can_record_deputy: false,
+    can_replace_chair: false,
+    can_start_removal: [],
+    removals: [],
+  };
+
+  it("opens from the event's name on O1, where Manage event stays", async () => {
+    signedInAt(
+      "/",
+      profile,
+      http.get("/api/v1/events", () => HttpResponse.json({ events: [BOARD.event] })),
+    );
+    expect(await screen.findByRole("link", { name: "Turkey Triathlon" })).toHaveAttribute("href", "/events/e1");
+    expect(screen.getByRole("link", { name: "Manage event" })).toHaveAttribute("href", "/events/e1/board");
+  });
+
+  it("shows the chair, the board link, and marks stations, participants and registration not yet available", async () => {
+    signedInAt("/events/e1", profile, http.get("/api/v1/events/e1/board", () => HttpResponse.json(BOARD)));
+    expect(await screen.findByRole("heading", { level: 1, name: "Turkey Triathlon" })).toBeInTheDocument();
+    expect(screen.getByText("November 26, 2026 · Park")).toBeInTheDocument();
+    expect(screen.getByText("A race for all ages.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dana Lee" })).toHaveAttribute("href", "/people/c1");
+    expect(screen.getByRole("link", { name: "Event board" })).toHaveAttribute("href", "/events/e1/board");
+    expect(screen.queryByRole("link", { name: /Event participants/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Not yet available")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Register for event" })).toBeDisabled();
+    expect(screen.queryByText("Pay to participate")).not.toBeInTheDocument();
+  });
+});

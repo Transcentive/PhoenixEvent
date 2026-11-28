@@ -17,6 +17,7 @@ import Officers from "@/pages/organization/Officers";
 import OrgHome from "@/pages/organization/OrgHome";
 import PoliciesPage from "@/pages/organization/Policies";
 import CreateEventPage, { EditEventPage } from "@/pages/event/CreateEvent";
+import EventPage from "@/pages/event/EventPage";
 import EventBoardPage from "@/pages/event/EventBoard";
 import Person from "@/pages/profile/Person";
 import ProfilePage from "@/pages/profile/Profile";
@@ -66,6 +67,7 @@ export default function App() {
       <Route path="/policies" element={signedIn ? <PoliciesPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/new" element={signedIn ? <CreateEventPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/edit" element={signedIn ? <EditEventPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id" element={signedIn ? <EventPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/board" element={signedIn ? <EventBoardPage /> : <Navigate to="/login" replace />} />
       <Route path="/login" element={signedIn ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/profile" element={signedIn ? <ProfilePage /> : <Navigate to="/login" replace />} />

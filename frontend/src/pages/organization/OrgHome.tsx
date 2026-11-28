@@ -89,14 +89,19 @@ export function formatDate(iso: string) {
 
 /* Every event of the first release is private. Manage event opens the
    Event board (S7, S8), which every member may read. Edit event shows to
-   those who may edit (owner's ruling of November 9, 2026). View event shows
-   once its page is built. */
+   those who may edit (owner's ruling of November 9, 2026). The event's name
+   opens its Event page (screen 1); Manage event stays for now (owner's ruling
+   of November 28, 2026). */
 function EventCard({ event }: { event: EventSummary }) {
   const when = [event.date && formatDate(event.date), event.location].filter(Boolean).join(" · ");
   return (
     <article className="pe-card pe-stack pe-stack--tight">
       <div className="pe-event-card__head">
-        <h3 className="pe-card__title">{event.name}</h3>
+        <h3 className="pe-card__title">
+          <Link className="pe-link" to={`/events/${event.id}`}>
+            {event.name}
+          </Link>
+        </h3>
         <span className="pe-badge pe-badge--neutral">
           {LOCK}
           Private
