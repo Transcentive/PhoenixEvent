@@ -212,4 +212,4 @@ is in `docs/specification/`.
   available"; Pay to participate hidden; Manage event stays on O1 for now.
   Every event participant may open the event participants list. Built
   (`frontend/src/pages/event/EventPage.tsx`, route `/events/:id`, reads the
-  Event board; no backend change), checks green, uncommitted, awaiting his test.
+  Event board; no backend change), checks green, committed and pushed (fbb43c8), awaiting his test.
