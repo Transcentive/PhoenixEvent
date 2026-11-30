@@ -276,4 +276,4 @@ is in `docs/specification/`.
   Not built: invitations (D6, next); the 5-day lapse waits for station
   approval; the "station members" visibility level (8B.4) still shows to
   nobody.
-
+- 2026-11-30: stations and Register for event committed and pushed (e15c1bf), awaiting his test.

@@ -43,7 +43,7 @@ the members on an event board (built November 19). Every Event board
 shows Board members on the left and the Event Chair on the right (ruled and built
 November 25), with the Deputy Board Chair below the Chair and its
 description behind an information icon (November 26). These were committed and pushed on November 26, 2026, not yet tested by the owner. Appoint board member (D1)
-lists all three roles, greying out those the signed-in person may not appoint. The Event page (screen 1) was committed November 28, 2026. Stations (feature 7, migration 000010) were built November 29, 2026, and Register for event (feature 6 without invitations, migration 000011) the same day; both uncommitted, not yet tested by the owner.
+lists all three roles, greying out those the signed-in person may not appoint. The Event page (screen 1) was committed November 28, 2026. Stations (feature 7, migration 000010) were built November 29, 2026, and Register for event (feature 6 without invitations, migration 000011) the same day; both committed and pushed November 30, 2026 (e15c1bf), not yet tested by the owner.
 Nothing has been deployed to the droplet.
 
 The owner's coding design rules for every project (CRUD with permissions;
