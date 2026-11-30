@@ -315,4 +315,4 @@ is in `docs/specification/`.
   maplegrove.phoenixevent and riverside.phoenixevent .tomsherlock.space ->
   68.183.59.71, then an nginx site and certbot certificate per address
   (docs/installation.md). Email goes to the service log (no SMTP yet).
-
+- 2026-11-30: he has tested every element of Phase 3 except registration (Register for event, the Approval queue, My registrations, Event participants and invitations still untested by him).
