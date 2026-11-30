@@ -495,6 +495,12 @@ describe("Removals from the event board", () => {
   });
 });
 
+const REGISTRATION = {
+  open: true, takes_registrants: true, approval_required: true, participant: false, seat_holder: false,
+  registration: null, attempts_left: 3, can_register: true, can_cancel: false, every_station_full: false,
+  can_decide: false, pending: 0,
+};
+
 describe("Event page (screen 1)", () => {
   const BOARD = {
     event: { id: "e1", name: "Turkey Triathlon", date: "2026-11-26", location: "Park", description: "A race for all ages.", board_capacity: 5, visibility: "private", board_order: "chair_first", can_edit: false, formed: false },
@@ -524,16 +530,233 @@ describe("Event page (screen 1)", () => {
     expect(screen.getByRole("link", { name: "Manage event" })).toHaveAttribute("href", "/events/e1/board");
   });
 
-  it("shows the chair, the board link, and marks stations, participants and registration not yet available", async () => {
-    signedInAt("/events/e1", profile, http.get("/api/v1/events/e1/board", () => HttpResponse.json(BOARD)));
+  it("shows the chair, the board link, the stations and Register for event", async () => {
+    signedInAt(
+      "/events/e1",
+      profile,
+      http.get("/api/v1/events/e1/board", () => HttpResponse.json(BOARD)),
+      http.get("/api/v1/events/e1/stations", () =>
+        HttpResponse.json({
+          stations: [
+            { id: "s1", name: "Face Painting", description: null, capacity: 12, taken: 6, chair_id: "c1", chair_name: "Dana Lee", status: "open", join_mode: "at_once", you_are_in: false },
+            { id: "s2", name: "Ring Toss", description: null, capacity: 5, taken: 0, chair_id: null, chair_name: null, status: "closed", join_mode: "at_once", you_are_in: false },
+          ],
+          can_create: true,
+          participant: false,
+        }),
+      ),
+      http.get("/api/v1/events/e1/registration", () => HttpResponse.json(REGISTRATION)),
+    );
     expect(await screen.findByRole("heading", { level: 1, name: "Turkey Triathlon" })).toBeInTheDocument();
     expect(screen.getByText("November 26, 2026 · Park")).toBeInTheDocument();
     expect(screen.getByText("A race for all ages.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dana Lee" })).toHaveAttribute("href", "/people/c1");
     expect(screen.getByRole("link", { name: "Event board" })).toHaveAttribute("href", "/events/e1/board");
     expect(screen.queryByRole("link", { name: /Event participants/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText("Not yet available")).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "Register for event" })).toBeDisabled();
+    expect(await screen.findByRole("heading", { name: "Face Painting" })).toBeInTheDocument();
+    expect(screen.getByText("6 of 12 spots taken")).toBeInTheDocument();
+    expect(screen.getByText("Dana Lee, Station Chair")).toBeInTheDocument();
+    expect(screen.getByText("No Station Chair")).toBeInTheDocument();
+    expect(screen.getByText("Closed")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create station" })).toHaveAttribute("href", "/events/e1/stations/new");
+    expect(await screen.findByRole("button", { name: "Register for event" })).toBeEnabled();
     expect(screen.queryByText("Pay to participate")).not.toBeInTheDocument();
+  });
+});
+
+describe("Stations", () => {
+  const EVENT = { id: "e1", name: "Halloween Bash", date: null, location: null, description: null, board_capacity: 5, visibility: "private", board_order: "chair_first", can_edit: false, formed: true };
+  const STATION = { id: "s1", name: "Haunted Hallway", description: "Spooky.", capacity: 10, taken: 9, chair_id: "c1", chair_name: "Dana Reyes", status: "open", join_mode: "at_once", you_are_in: false };
+  const DETAIL = {
+    event: EVENT,
+    station: STATION,
+    members: [
+      { id: "c1", name: "Dana Reyes", chair: true, joined_at: "2026-11-01T10:00:00Z" },
+      { id: "m2", name: "Lee Park", chair: false, joined_at: "2026-11-02T10:00:00Z" },
+    ],
+    participant: true,
+    can_manage: true,
+    can_assign: true,
+    can_join: true,
+    can_leave: false,
+    assign_candidates: [{ id: "p3", name: "Sam Ortiz" }],
+    chair_candidates: null,
+  };
+
+  it("lets a participant join a station with an open spot", async () => {
+    let joined = false;
+    signedInAt(
+      "/events/e1/stations/s1",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1", () => HttpResponse.json(DETAIL)),
+      http.post("/api/v1/events/e1/stations/s1/members", () => {
+        joined = true;
+        return HttpResponse.json({ ...DETAIL, station: { ...STATION, taken: 10, status: "full", you_are_in: true }, can_join: false, can_leave: true });
+      }),
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Haunted Hallway" })).toBeInTheDocument();
+    expect(screen.getByText("Dana Reyes, Station Chair")).toBeInTheDocument();
+    expect(screen.getByText("9 of 10 spots taken")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Join station" }));
+    expect(await screen.findByRole("button", { name: "Leave station" })).toBeInTheDocument();
+    expect(joined).toBe(true);
+    expect(screen.getByText("You are in")).toBeInTheDocument();
+  });
+
+  it("assigns a participant on the roster (D3) and removes one with D4", async () => {
+    let assigned: unknown = null;
+    let removed = "";
+    signedInAt(
+      "/events/e1/stations/s1/roster",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1", () => HttpResponse.json(DETAIL)),
+      http.post("/api/v1/events/e1/stations/s1/members", async ({ request }) => {
+        assigned = await request.json();
+        return HttpResponse.json(DETAIL);
+      }),
+      http.delete("/api/v1/events/e1/stations/s1/members/:person", ({ params }) => {
+        removed = String(params.person);
+        return HttpResponse.json(DETAIL);
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Haunted Hallway roster" })).toBeInTheDocument();
+    expect(screen.getByText("Station Chair")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Remove from station" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Change capacity" })).toHaveAttribute("href", "/events/e1/stations/s1/edit");
+    await userEvent.click(screen.getByRole("button", { name: "Assign member" }));
+    const assign = screen.getByRole("dialog", { name: "Assign member to Haunted Hallway" });
+    expect(within(assign).getByText(/This assignment fills the station/)).toBeInTheDocument();
+    await userEvent.selectOptions(within(assign).getByLabelText("Member"), "p3");
+    await userEvent.click(within(assign).getByRole("button", { name: "Assign member" }));
+    await waitFor(() => expect(assigned).toEqual({ person: "p3" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove from station" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Remove Lee Park from Haunted Hallway?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Remove from station" }));
+    await waitFor(() => expect(removed).toBe("m2"));
+  });
+
+  it("creates a station from S3 and shows a refused capacity under its field", async () => {
+    let sent: unknown = null;
+    signedInAt(
+      "/events/e1/stations/new",
+      profile,
+      http.get("/api/v1/events/e1/board", () =>
+        HttpResponse.json({
+          event: EVENT,
+          seats: [{ id: SESSION.account.id, name: "Dana Reyes", position: "chair", deputy: false }],
+          seats_taken: 1,
+          event_admin_holds_seat: false,
+          formed: true,
+          candidates: [{ id: "p3", name: "Sam Ortiz" }],
+          can_appoint_chair: false,
+          can_record_chair: false,
+          can_appoint_members: true,
+          can_appoint_admin: false,
+          can_remove: true,
+          can_record_deputy: true,
+          can_replace_chair: false,
+          can_start_removal: [],
+          removals: [],
+        }),
+      ),
+      http.post("/api/v1/events/e1/stations", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ code: "invalid_fields", message: "Check the fields marked below.", fields: [{ field: "capacity", message: "Enter 1 or more." }] }, { status: 422 });
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Create station" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Join with approval/ })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Station name"), "Ring Toss");
+    await userEvent.type(screen.getByLabelText("Capacity"), "0");
+    await userEvent.selectOptions(screen.getByLabelText("Station chair"), "p3");
+    await userEvent.click(screen.getByRole("button", { name: "Create station" }));
+    expect(await screen.findByText("Enter 1 or more.")).toBeInTheDocument();
+    expect(sent).toEqual({ name: "Ring Toss", description: "", capacity: "0", chair: "p3" });
+  });
+});
+
+describe("Register for event", () => {
+  const EVENT = { id: "e1", name: "Halloween Bash", date: null, location: null, description: null, board_capacity: 5, visibility: "private", board_order: "chair_first", can_edit: false, formed: true };
+  const BOARD = { event: EVENT, seats: [], seats_taken: 0, event_admin_holds_seat: false, formed: true, candidates: [], can_appoint_chair: false, can_record_chair: false, can_appoint_members: false, can_appoint_admin: false, can_remove: false, can_record_deputy: false, can_replace_chair: false, can_start_removal: [], removals: [] };
+  const page = [
+    http.get("/api/v1/events/e1/board", () => HttpResponse.json(BOARD)),
+    http.get("/api/v1/events/e1/stations", () => HttpResponse.json({ stations: [], can_create: false, participant: false })),
+  ];
+
+  it("registers, then shows the registration waiting with Cancel registration", async () => {
+    let state: Record<string, unknown> = { ...REGISTRATION, every_station_full: true };
+    signedInAt(
+      "/events/e1",
+      profile,
+      ...page,
+      http.get("/api/v1/events/e1/registration", () => HttpResponse.json(state)),
+      http.post("/api/v1/events/e1/registration", () => {
+        state = { ...REGISTRATION, can_register: false, can_cancel: true, registration: { id: "r1", status: "pending", sent_at: "2026-11-29T15:00:00Z" } };
+        return HttpResponse.json(state);
+      }),
+    );
+    expect(await screen.findByText(/pool of unassigned participants/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Event participants" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Register for event" }));
+    expect(await screen.findByText("Pending approval")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel registration" }));
+    expect(screen.getByRole("alertdialog", { name: "Cancel your registration for Halloween Bash?" })).toBeInTheDocument();
+  });
+
+  it("approves a registration on the Approval queue (S4)", async () => {
+    let sent: unknown = null;
+    const waiting = { id: "r1", person_id: "p3", name: "Sam Ortiz", status: "pending", sent_at: "2026-11-29T15:00:00Z", decided_by: null, decided_position: null, decided_at: null };
+    const approved = { ...waiting, status: "approved", decided_by: "Dana Reyes", decided_position: "Event Chair", decided_at: "2026-11-29T16:00:00Z" };
+    signedInAt(
+      "/events/e1/registrations",
+      profile,
+      // The page reads the queue again after an answer.
+      http.get("/api/v1/events/e1/registrations", () =>
+        HttpResponse.json(sent ? { event: EVENT, waiting: [], decided: [approved] } : { event: EVENT, waiting: [waiting], decided: [] }),
+      ),
+      http.post("/api/v1/events/e1/registrations/r1/decision", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ event: EVENT, waiting: [], decided: [approved] });
+      }),
+    );
+    expect(await screen.findByText("1 registration is waiting for a decision.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Approve registration" }));
+    expect(await screen.findByText(/Approved by Dana Reyes, Event Chair/)).toBeInTheDocument();
+    expect(sent).toEqual({ approve: true });
+  });
+
+  it("lists participants, with the unassigned pool, and My registrations", async () => {
+    signedInAt(
+      "/events/e1/participants",
+      profile,
+      http.get("/api/v1/events/e1/participants", () =>
+        HttpResponse.json({
+          event: EVENT,
+          participants: [
+            { id: "c1", name: "Dana Reyes", roles: ["Event Chair"], stations: ["Cake Walk"], unassigned: false },
+            { id: "p3", name: "Sam Ortiz", roles: [], stations: [], unassigned: true },
+          ],
+        }),
+      ),
+    );
+    expect(await screen.findByRole("heading", { name: "Unassigned participants" })).toBeInTheDocument();
+    expect(screen.getByText("2 participants")).toBeInTheDocument();
+    expect(screen.getByText("Stations: Cake Walk")).toBeInTheDocument();
+  });
+
+  it("shows My registrations (screen 6)", async () => {
+    signedInAt(
+      "/my-registrations",
+      profile,
+      http.get("/api/v1/my-registrations", () =>
+        HttpResponse.json({
+          registrations: [{ event: EVENT, status: "approved", seat_holder: false, can_cancel: true, stations: [{ id: "s1", name: "Cake Walk", chair: false }] }],
+        }),
+      ),
+    );
+    expect(await screen.findByRole("link", { name: "Halloween Bash" })).toBeInTheDocument();
+    expect(screen.getByText("You are in 1 station.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Leave station" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel registration" })).toBeInTheDocument();
   });
 });

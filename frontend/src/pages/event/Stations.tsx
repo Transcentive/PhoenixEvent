@@ -1,0 +1,683 @@
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ApiError,
+  addToStation,
+  appointStationChair,
+  createStation,
+  deleteStation,
+  getBoard,
+  getStation,
+  removeFromStation,
+  updateStation,
+  type Station,
+  type StationDetail,
+  type StationMember,
+} from "@/api/client";
+import { useSession } from "@/session";
+import SignedInShell from "@/pages/SignedInShell";
+import { Alert, Field } from "@/pages/account/parts";
+import NoAccess from "@/pages/organization/NoAccess";
+import { formatDate } from "@/pages/organization/OrgHome";
+
+/* Stations and their spots (16B.2 feature 7): the station cards on the Event
+   page (screens 1 and 3), the Station page (4), Create and Edit station (S3),
+   the Station roster (S5), Assign member (D3) and Remove from station (D4).
+   The event board creates stations, sets spots and appoints Station Chairs;
+   the Station Chair and the event board assign and remove (7B.6). Join with
+   approval and waiting lists come in a later release (features 11 and 13). */
+
+export const FLAG = (
+  <svg className="pe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 21V4h11l-1.5 4L16 12H5" />
+  </svg>
+);
+
+const CHECK = (
+  <svg className="pe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8 12 3 3 5-6" />
+  </svg>
+);
+
+const BAN = (
+  <svg className="pe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="m6 6 12 12" />
+  </svg>
+);
+
+export function StationBadge({ station }: { station: Station }) {
+  if (station.you_are_in)
+    return (
+      <span className="pe-badge pe-badge--positive">
+        {CHECK}
+        You are in
+      </span>
+    );
+  if (station.status === "open")
+    return (
+      <span className="pe-badge pe-badge--positive">
+        {CHECK}
+        Open
+      </span>
+    );
+  return (
+    <span className="pe-badge pe-badge--neutral">
+      {BAN}
+      {station.status === "full" ? "Full" : "Closed"}
+    </span>
+  );
+}
+
+export function Spots({ station }: { station: Station }) {
+  const ratio = Math.min(100, Math.round((station.taken / station.capacity) * 100));
+  return (
+    <div className="pe-meter">
+      <div className="pe-meter__track" aria-hidden="true">
+        <div className="pe-meter__fill" style={{ width: `${ratio}%` }} />
+      </div>
+      <div className="pe-meter__row">
+        <span>
+          {station.taken} of {station.capacity} spots taken
+        </span>
+        <span className="pe-meter__note">Includes the chair</span>
+      </div>
+    </div>
+  );
+}
+
+function chairLine(station: Station) {
+  return station.chair_name ? `${station.chair_name}, Station Chair` : "No Station Chair";
+}
+
+/* A station's card on the Event page (screens 1 and 3). */
+export function StationCard({ eventId, station }: { eventId: string; station: Station }) {
+  return (
+    <article className="pe-card pe-stack pe-stack--tight">
+      <div className="pe-event-card__head">
+        <h3 className="pe-card__title">{station.name}</h3>
+        <StationBadge station={station} />
+      </div>
+      <p className="pe-dialog__body">{chairLine(station)}</p>
+      {station.status === "closed" ? (
+        <p className="pe-dialog__body">{station.name} opens once it has a Station Chair.</p>
+      ) : (
+        <Spots station={station} />
+      )}
+      <div className="pe-actions">
+        <Link className="pe-btn pe-btn--secondary" to={`/events/${eventId}/stations/${station.id}`}>
+          View station
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function message(err: unknown) {
+  if (err instanceof ApiError) return err.fields[0]?.message ?? err.message;
+  return "Something went wrong on our side. Try again.";
+}
+
+function useStation() {
+  const { session } = useSession();
+  const { id = "", station = "" } = useParams();
+  const query = useQuery({
+    queryKey: ["station", id, station],
+    queryFn: () => getStation(session!.access_token, id, station),
+    enabled: !!session,
+    retry: false,
+  });
+  return { id, station, query };
+}
+
+function useStore(eventId: string, stationId: string) {
+  const queryClient = useQueryClient();
+  return (d: StationDetail) => {
+    queryClient.setQueryData(["station", eventId, stationId], d);
+    void queryClient.invalidateQueries({ queryKey: ["stations", eventId] });
+    void queryClient.invalidateQueries({ queryKey: ["events"] });
+  };
+}
+
+function BackToEvent({ eventId, name }: { eventId: string; name: string }) {
+  return (
+    <div>
+      <Link className="pe-link" to={`/events/${eventId}`}>
+        Back to {name}
+      </Link>
+    </div>
+  );
+}
+
+/* Screen 4, Station. Every member may read it; Join station shows to a
+   participant of the event while the station has an open spot (5B.8). */
+export function StationPage() {
+  const { address } = useSession();
+  const { query } = useStation();
+  if (address?.kind !== "organization") return null;
+  if (query.error instanceof ApiError && query.error.status === 404) return <NoAccess />;
+  return (
+    <SignedInShell full>
+      {query.isError && <Alert>The station did not load. Reload the page to try again.</Alert>}
+      {query.data && <StationView detail={query.data} />}
+    </SignedInShell>
+  );
+}
+
+function StationView({ detail }: { detail: StationDetail }) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const store = useStore(e.id, st.id);
+  const join = useMutation({ mutationFn: () => addToStation(session!.access_token, e.id, st.id), onSuccess: store });
+  const leave = useMutation({
+    mutationFn: () => removeFromStation(session!.access_token, e.id, st.id, session!.account.id),
+    onSuccess: store,
+  });
+  const when = [e.date && formatDate(e.date), e.location].filter(Boolean).join(" · ");
+  return (
+    <>
+      <BackToEvent eventId={e.id} name={e.name} />
+      <div className="pe-stack pe-stack--tight">
+        <span className="pe-eyebrow">
+          {FLAG}
+          Station · {e.name}
+        </span>
+        <div className="pe-event-card__head pe-event-page__head">
+          <h1 className="pe-page-title">{st.name}</h1>
+          <StationBadge station={st} />
+        </div>
+        <p className="pe-lead">{chairLine(st)}</p>
+        {when && <p className="pe-text">{when}</p>}
+        {detail.can_assign && (
+          <nav className="pe-links" aria-label={st.name}>
+            <Link className="pe-link" to={`/events/${e.id}/stations/${st.id}/roster`}>
+              Station roster
+            </Link>
+          </nav>
+        )}
+      </div>
+      <div className="pe-board-grid pe-event-page__grid">
+        <section className="pe-stack">
+          <h2 className="pe-section-title">About this station</h2>
+          <p className="pe-text">{st.description ?? "No description yet."}</p>
+        </section>
+        <section className="pe-card pe-stack" aria-labelledby="spots-heading">
+          <h2 className="pe-card__title" id="spots-heading">
+            Spots
+          </h2>
+          <Spots station={st} />
+          {(join.isError || leave.isError) && <Alert>{message(join.error ?? leave.error)}</Alert>}
+          {st.status === "closed" && (
+            <p className="pe-dialog__body">{st.name} is closed until it has a Station Chair, and cannot be joined directly.</p>
+          )}
+          {st.you_are_in && <p className="pe-dialog__body">You are in this station.</p>}
+          {!detail.participant && st.status !== "closed" && (
+            <p className="pe-dialog__body">Participants of {e.name} sign up for its stations.</p>
+          )}
+          {detail.can_join && (
+            <button className="pe-btn pe-btn--primary" type="button" disabled={join.isPending} onClick={() => join.mutate()}>
+              Join station
+            </button>
+          )}
+          {detail.can_leave && (
+            <button className="pe-btn pe-btn--secondary" type="button" disabled={leave.isPending} onClick={() => leave.mutate()}>
+              Leave station
+            </button>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+/* S5, Station roster: the people in the station, for its Station Chair and
+   the event board. Change capacity, Edit station and appointing the chair
+   show to the event board. */
+export function StationRosterPage() {
+  const { address } = useSession();
+  const { query } = useStation();
+  if (address?.kind !== "organization") return null;
+  if (query.error instanceof ApiError && query.error.status === 404) return <NoAccess />;
+  if (query.data && !query.data.can_assign) return <NoAccess />;
+  return (
+    <SignedInShell full>
+      {query.isError && <Alert>The station did not load. Reload the page to try again.</Alert>}
+      {query.data && <RosterView detail={query.data} />}
+    </SignedInShell>
+  );
+}
+
+function RosterView({ detail }: { detail: StationDetail }) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const [assigning, setAssigning] = useState(false);
+  const [removing, setRemoving] = useState<StationMember | null>(null);
+  const [chair, setChair] = useState("");
+  const store = useStore(e.id, st.id);
+  const appoint = useMutation({
+    mutationFn: () => appointStationChair(session!.access_token, e.id, st.id, chair),
+    onSuccess: store,
+  });
+  const chairId = useId();
+  return (
+    <>
+      <div>
+        <Link className="pe-link" to={`/events/${e.id}/stations/${st.id}`}>
+          Back to {st.name}
+        </Link>
+      </div>
+      <div className="pe-stack pe-stack--tight">
+        <span className="pe-eyebrow">
+          {FLAG}
+          Station · {e.name}
+        </span>
+        <div className="pe-event-card__head pe-event-page__head">
+          <h1 className="pe-page-title">{st.name} roster</h1>
+          <StationBadge station={{ ...st, you_are_in: false }} />
+        </div>
+      </div>
+      <div className="pe-board-grid">
+        <section className="pe-card pe-stack" aria-labelledby="people-heading">
+          <div className="pe-title-line">
+            <h2 className="pe-card__title" id="people-heading">
+              People in this station
+            </h2>
+            <button className="pe-btn pe-btn--primary" type="button" onClick={() => setAssigning(true)}>
+              Assign member
+            </button>
+          </div>
+          {detail.members.length === 0 ? (
+            <p className="pe-dialog__body">No one is in {st.name} yet.</p>
+          ) : (
+            <div className="pe-list">
+              {detail.members.map((m) => (
+                <div key={m.id} className="pe-list__item">
+                  <div className="pe-list__who">
+                    <span className="pe-list__name">{m.name}</span>
+                    <span className="pe-list__email">
+                      {m.chair ? "Station Chair" : `Joined ${new Date(m.joined_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`}
+                    </span>
+                  </div>
+                  {!m.chair && (
+                    <button className="pe-btn pe-btn--danger" type="button" onClick={() => setRemoving(m)}>
+                      Remove from station
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {detail.can_manage && !st.chair_id && (
+            <div className="pe-stack pe-stack--tight">
+              <h3 className="pe-card__title">Appoint the Station Chair</h3>
+              {appoint.isError && <Alert>{message(appoint.error)}</Alert>}
+              <div className="pe-field">
+                <label className="pe-field__label" htmlFor={chairId}>
+                  Station Chair
+                </label>
+                <select className="pe-input" id={chairId} value={chair} onChange={(ev) => setChair(ev.target.value)}>
+                  <option value="">Choose a member</option>
+                  {(detail.chair_candidates ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="pe-field__hint">
+                  Until the station has a chair it is closed, marked "No Station Chair". The chair takes 1 spot in this
+                  station, or keeps the spot they hold.
+                </span>
+              </div>
+              <div className="pe-actions">
+                <button className="pe-btn pe-btn--secondary" type="button" disabled={!chair || appoint.isPending} onClick={() => appoint.mutate()}>
+                  Appoint Station Chair
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+        <section className="pe-card pe-stack" aria-labelledby="roster-spots-heading">
+          <h2 className="pe-card__title" id="roster-spots-heading">
+            Spots
+          </h2>
+          <Spots station={st} />
+          {detail.can_manage && (
+            <div className="pe-actions">
+              <Link className="pe-btn pe-btn--secondary" to={`/events/${e.id}/stations/${st.id}/edit`}>
+                Change capacity
+              </Link>
+            </div>
+          )}
+          <p className="pe-dialog__body">
+            The event board sets a station's capacity. A capacity below the number of people in the station is refused,
+            with a message naming how many must leave first.
+          </p>
+          <p className="pe-dialog__body">People join this station at once.</p>
+        </section>
+      </div>
+      {assigning && <AssignDialog detail={detail} onClose={() => setAssigning(false)} />}
+      {removing && <RemoveDialog detail={detail} member={removing} onClose={() => setRemoving(null)} />}
+    </>
+  );
+}
+
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+}
+
+/* D3, Assign member. The list holds the event's participants who are not in
+   the station. */
+function AssignDialog({ detail, onClose }: { detail: StationDetail; onClose: () => void }) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const store = useStore(e.id, st.id);
+  const [person, setPerson] = useState("");
+  const personId = useId();
+  const save = useMutation({
+    mutationFn: () => addToStation(session!.access_token, e.id, st.id, person),
+    onSuccess: (d) => {
+      store(d);
+      onClose();
+    },
+  });
+  useEscape(onClose);
+  const full = st.taken >= st.capacity;
+  const last = st.taken + 1 === st.capacity;
+  return (
+    <div className="pe-scrim pe-overlay" onClick={(ev) => ev.target === ev.currentTarget && onClose()}>
+      <div className="pe-dialog" role="dialog" aria-modal="true" aria-labelledby="assign-title">
+        <h1 className="pe-dialog__title" id="assign-title">
+          Assign member to {st.name}
+        </h1>
+        <p className="pe-dialog__body">
+          {st.taken} of {st.capacity} spots taken, including the chair.
+          {full ? " Every spot is taken." : last ? " This assignment fills the station." : ""}
+        </p>
+        {save.isError && <Alert>{message(save.error)}</Alert>}
+        <div className="pe-field">
+          <label className="pe-field__label" htmlFor={personId}>
+            Member
+          </label>
+          <select className="pe-input" id={personId} value={person} onChange={(ev) => setPerson(ev.target.value)}>
+            <option value="">Choose a member</option>
+            {(detail.assign_candidates ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="pe-field__hint">The list holds the participants of {e.name} who are not in this station.</span>
+        </div>
+        <div className="pe-dialog__actions">
+          <button className="pe-btn pe-btn--secondary" type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="pe-btn pe-btn--primary" type="button" disabled={!person || save.isPending} onClick={() => save.mutate()}>
+            Assign member
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* D4, Remove from station. Focus starts on Cancel. */
+function RemoveDialog({ detail, member, onClose }: { detail: StationDetail; member: StationMember; onClose: () => void }) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const store = useStore(e.id, st.id);
+  const save = useMutation({
+    mutationFn: () => removeFromStation(session!.access_token, e.id, st.id, member.id),
+    onSuccess: (d) => {
+      store(d);
+      onClose();
+    },
+  });
+  useEscape(onClose);
+  return (
+    <div className="pe-scrim pe-overlay" onClick={(ev) => ev.target === ev.currentTarget && onClose()}>
+      <div className="pe-dialog" role="alertdialog" aria-modal="true" aria-labelledby="remove-title">
+        <h1 className="pe-dialog__title" id="remove-title">
+          Remove {member.name} from {st.name}?
+        </h1>
+        <p className="pe-dialog__body">
+          This opens 1 spot in the station. {member.name} stays a participant of {e.name} and gets an email about the
+          change.
+        </p>
+        {save.isError && <Alert>{message(save.error)}</Alert>}
+        <div className="pe-dialog__actions">
+          <button className="pe-btn pe-btn--secondary" type="button" autoFocus onClick={onClose}>
+            Cancel
+          </button>
+          <button className="pe-btn pe-btn--danger" type="button" disabled={save.isPending} onClick={() => save.mutate()}>
+            Remove from station
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* S3, Create station, and Edit station (the same form, filled in), for the
+   event board. */
+export function CreateStationPage() {
+  const { address, session } = useSession();
+  const { id = "" } = useParams();
+  const board = useQuery({
+    queryKey: ["board", id],
+    queryFn: () => getBoard(session!.access_token, id),
+    enabled: !!session,
+    retry: false,
+  });
+  if (address?.kind !== "organization") return null;
+  if (board.error instanceof ApiError && board.error.status === 404) return <NoAccess />;
+  if (!board.data) return null;
+  const onBoard = board.data.seats.some((s) => s.id === session?.account.id);
+  if (!onBoard) return <NoAccess />;
+  const candidates = [...board.data.candidates, ...board.data.seats.map((s) => ({ id: s.id, name: s.name }))].sort((a, b) =>
+    a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+  );
+  return <StationForm eventId={id} eventName={board.data.event.name} candidates={candidates} />;
+}
+
+export function EditStationPage() {
+  const { address } = useSession();
+  const { query } = useStation();
+  if (address?.kind !== "organization") return null;
+  if (query.error instanceof ApiError && query.error.status === 404) return <NoAccess />;
+  if (!query.data) return null;
+  if (!query.data.can_manage) return <NoAccess />;
+  return <StationForm eventId={query.data.event.id} eventName={query.data.event.name} existing={query.data.station} />;
+}
+
+function StationForm({
+  eventId,
+  eventName,
+  existing,
+  candidates = [],
+}: {
+  eventId: string;
+  eventName: string;
+  existing?: Station;
+  candidates?: { id: string; name: string }[];
+}) {
+  const { session } = useSession();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(existing?.name ?? "");
+  const [description, setDescription] = useState(existing?.description ?? "");
+  const [capacity, setCapacity] = useState(existing ? String(existing.capacity) : "");
+  const [chair, setChair] = useState("");
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const descriptionId = useId();
+  const capacityId = useId();
+  const chairId = useId();
+
+  async function remove() {
+    if (!session || !existing) return;
+    setBusy(true);
+    try {
+      await deleteStation(session.access_token, eventId, existing.id);
+      await queryClient.invalidateQueries({ queryKey: ["stations", eventId] });
+      await queryClient.invalidateQueries({ queryKey: ["events"] });
+      queryClient.removeQueries({ queryKey: ["station", eventId, existing.id] });
+      navigate(`/events/${eventId}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong on our side. Try again.");
+      setBusy(false);
+    }
+  }
+  const back = existing ? `/events/${eventId}/stations/${existing.id}` : `/events/${eventId}`;
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (!session) return;
+    setBusy(true);
+    try {
+      const body = { name, description, capacity, chair };
+      if (existing) await updateStation(session.access_token, eventId, existing.id, body);
+      else await createStation(session.access_token, eventId, body);
+      await queryClient.invalidateQueries({ queryKey: ["stations", eventId] });
+      await queryClient.invalidateQueries({ queryKey: ["station", eventId] });
+      await queryClient.invalidateQueries({ queryKey: ["events"] });
+      navigate(back);
+    } catch (err) {
+      if (err instanceof ApiError && err.fields.length > 0) {
+        setFields(Object.fromEntries(err.fields.map((f) => [f.field, f.message])));
+        setError(undefined);
+      } else {
+        setFields({});
+        setError(err instanceof ApiError ? err.message : "Something went wrong on our side. Try again.");
+      }
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SignedInShell>
+      <div>
+        <Link className="pe-link" to={back}>
+          Back to {existing ? existing.name : eventName}
+        </Link>
+      </div>
+      <div className="pe-stack pe-stack--tight">
+        <span className="pe-eyebrow">
+          {FLAG}
+          Station · {eventName}
+        </span>
+        <h1 className="pe-page-title">{existing ? "Edit station" : "Create station"}</h1>
+      </div>
+      <form className="pe-stack" onSubmit={submit} noValidate>
+        {error && <Alert>{error}</Alert>}
+        <section className="pe-card pe-stack">
+          <Field label="Station name" hint="For example, Face Painting." value={name} onChange={setName} error={fields.name} />
+          <div className="pe-field">
+            <label className="pe-field__label" htmlFor={descriptionId}>
+              Description
+            </label>
+            <textarea
+              className="pe-input pe-textarea"
+              id={descriptionId}
+              rows={5}
+              value={description}
+              onChange={(ev) => setDescription(ev.target.value)}
+            />
+          </div>
+          <div className={fields.capacity ? "pe-field pe-field--error pe-field--short" : "pe-field pe-field--short"}>
+            <label className="pe-field__label" htmlFor={capacityId}>
+              Capacity
+            </label>
+            <input
+              className="pe-input"
+              id={capacityId}
+              inputMode="numeric"
+              value={capacity}
+              aria-invalid={fields.capacity ? true : undefined}
+              onChange={(ev) => setCapacity(ev.target.value)}
+            />
+            {fields.capacity && <span className="pe-field__error">{fields.capacity}</span>}
+            <span className="pe-field__hint">Enter 1 or more. Capacity includes the chair. The event board sets this number.</span>
+          </div>
+          <fieldset className="pe-choices">
+            <legend className="pe-field__label">How people join this station</legend>
+            <label className="pe-choice">
+              <input type="radio" name="join_mode" checked readOnly />
+              Join at once. A person who asks takes an open spot immediately.
+            </label>
+            <label className="pe-choice">
+              <input type="radio" name="join_mode" disabled />
+              Join with approval. The Station Chair approves or declines each request. This comes in a later release.
+            </label>
+            <span className="pe-field__hint">The event board sets this for each station.</span>
+          </fieldset>
+          {!existing && (
+            <div className={fields.chair ? "pe-field pe-field--error" : "pe-field"}>
+              <label className="pe-field__label" htmlFor={chairId}>
+                Station chair
+              </label>
+              <select className="pe-input" id={chairId} value={chair} onChange={(ev) => setChair(ev.target.value)}>
+                <option value="">Choose a member</option>
+                {candidates.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {fields.chair && <span className="pe-field__error">{fields.chair}</span>}
+              <span className="pe-field__hint">
+                The event board appoints the chair here, or leaves this as it is. Until the station has a chair it is
+                closed, marked "No Station Chair", and cannot be joined directly. The chair takes 1 spot in this station.
+              </span>
+            </div>
+          )}
+        </section>
+        <div className="pe-actions">
+          <button className="pe-btn pe-btn--primary" type="submit" disabled={busy}>
+            {existing ? "Save station" : "Create station"}
+          </button>
+          <Link className="pe-btn pe-btn--secondary" to={back}>
+            Cancel
+          </Link>
+          {existing && !confirming && (
+            <button className="pe-btn pe-btn--danger" type="button" onClick={() => setConfirming(true)}>
+              Delete station
+            </button>
+          )}
+        </div>
+        {existing && confirming && (
+          <section className="pe-card pe-stack" role="alertdialog" aria-labelledby="delete-station-heading">
+            <h2 className="pe-card__title" id="delete-station-heading">
+              Delete {existing.name}?
+            </h2>
+            <p className="pe-dialog__body">
+              This deletes the station.{" "}
+              {existing.taken === 0
+                ? "No one is in it."
+                : existing.taken === 1
+                  ? "The person in it leaves it."
+                  : `The ${existing.taken} people in it leave it.`}{" "}
+              It cannot be undone.
+            </p>
+            <div className="pe-actions">
+              <button className="pe-btn pe-btn--secondary" type="button" autoFocus onClick={() => setConfirming(false)}>
+                Cancel
+              </button>
+              <button className="pe-btn pe-btn--danger" type="button" disabled={busy} onClick={remove}>
+                Delete station
+              </button>
+            </div>
+          </section>
+        )}
+      </form>
+    </SignedInShell>
+  );
+}

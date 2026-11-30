@@ -309,7 +309,7 @@ The owner ruled this on October 14, 2026.
 
 **What accepting does (Confirmed).** The owner ruled on October 15, 2026: accepting gives the person a link to create an account at the organization's address, and registers the person for the event once registration opens. The owner stated on October 16, 2026 that accepting the invitation includes the steps for registering or subscribing: the person registers or subscribes as part of accepting.
 
-**The limit on participants (Confirmed).** The owner stated on October 16, 2026: "An invitation never counts toward the limit. The invitee still has to act on the invitation by registering or subscribing." The registration or subscription counts toward the limit as any other does (5G).
+**The limit on participants (Confirmed).** The owner stated on October 16, 2026: "An invitation never counts toward the limit. The invitee still has to act on the invitation by registering or subscribing." The registration or subscription counts toward the limit as any other does; the limit is derived from the stations' spots (5G.1).
 
 **Registering is submitting a request to join (Confirmed).** The owner stated on October 16, 2026 that registration and submitting a request to join an event are the same thing. An invited person who is already a member of the organization still submits a request to join the event.
 
@@ -625,7 +625,7 @@ Each open decision in 5B.4 appears on these screens as bracketed text beside the
   - **What the user is told.** The response includes the Station Chair's name, and the reason when the chair wrote one.
   - **How the user is told.** By email, and by a message within PhoenixEvent that shows the status of the request.
   - **Asking again.** The user may ask again.
-  - **Repeated requests.** Where a user who was declined keeps sending requests, each holding a spot (5B.6), the Station Chair can bypass that request and fill the spot with someone from the waiting list. The bypassed request is declined. The participant can ultimately be blocked or have their account suspended. Suspension requires input from the Event Chair. The owner stated this on October 20, 2026.
+  - **Repeated requests.** Where a user who was declined keeps sending requests (5B.6), the Station Chair can bypass that request and fill the spot with someone from the waiting list. The bypassed request is declined. The participant can ultimately be blocked or have their account suspended. Suspension requires input from the Event Chair. The owner stated this on October 20, 2026.
   - **Blocking and suspension (Confirmed).** A participant is blocked from the station. The Station Chair blocks a participant from a station. An account suspension is effectively a block from the event. The Station Chair sends a recommendation for suspension to the Event Chair, who decides whether the participant is suspended. The owner stated this on October 20, 2026.
 - **Withdrawing (Confirmed).** The user may withdraw a waiting request. The owner stated this on October 20, 2026.
 
@@ -633,64 +633,52 @@ Each open decision in 5B.4 appears on these screens as bracketed text beside the
 
 This rule belongs to Phase 3 (events, boards, stations, and registration). The open decisions in 5B.4 that shape the data, namely the three titles, belong to Phase 0.
 
-### 5B.6 A waiting request holds a spot, with an expiry
+### 5B.6 A waiting sign-up holds no spot
 
-Recorded October 5, 2026, from the owner's choice among three options. This settles the item "Holding a spot" that 5B.4 listed, and it applies to stations that require approval.
+The owner ruled on November 29, 2026, replacing the rule of October 5, 2026 that a waiting request holds 1 spot.
 
 **The rule. (Confirmed)**
 
-1. **A waiting request holds 1 spot.** From the moment a user sends a request to join, the request holds 1 of the station's spots until it is decided. The Station Chair can bypass a repeated request from a user who was declined and fill its spot from the waiting list (5B.4, October 20, 2026).
-2. **A held spot counts as taken for everyone else.** The spots open to new requests are the station's capacity, less the spots taken, less the spots held.
-3. **The hold has an expiry.** A request that receives no answer by its expiry time lapses. The spot it held opens again.
+1. **A station's count is its members.** The number of people in a station counts those signed up for it, not those waiting.
+2. **A sign-up waiting for approval holds no spot.** Where approval is required, a person who has submitted a sign-up is not a member of the station until it is approved.
+3. **First come, first served.** With or without approval, sign-up is first come, first served. Those who do not get a spot go on a waiting list.
 
-Example: Face Painting has a capacity of 12, with 11 spots taken. Dana asks to join, and her request holds the 12th spot. Sam asks to join a minute later. For Sam the station is full, and section 5's waiting list rules apply. If the Station Chair approves Dana, she takes the spot her request held. If the Station Chair declines her, or her request lapses, the spot opens and the station shows 11 of 12 spots taken again.
+Example, in the owner's words: Station A has a capacity of 10 spots and 6 people are signed up, so it has 6 members. If approval is required and 6 more people submit a sign-up, they do not become members until approved. Sign-up is first come, first served, so the last two may end up on a waiting list. Where approval is required, the last three may be waiting for approval for the last free spot, and of those three, two go on a waiting list.
 
 **How it works. (Proposed)**
 
-- A request is in one of five states: Pending approval, Approved, Declined, Lapsed or Withdrawn. Only a request that is Pending approval holds a spot.
-- Approving a request always succeeds on capacity, because the spot is the one the request already holds.
-- The user sees the expiry time on their waiting request (screen 8), and the approver sees it beside each request (screen 9).
-- When a request lapses, the user is told by email.
-- Two users who send requests for the last open spot at the same moment produce one held spot. The other user finds the station full.
+- A request is in one of five states: Pending approval, Approved, Declined, Lapsed or Withdrawn.
+- Requests are decided in the order they were sent.
 
-**Effect on the wireframes.**
-
-- **Screen 7:** states that the request holds 1 spot while the user waits, and that it lapses at the expiry time.
-- **Screen 8:** the waiting panel shows the expiry time and the spot held, and a third outcome, Lapsed, is drawn beside Approved and Declined.
-- **Screen 9:** each request shows its expiry time, and the Spots panel shows the spots held as well as the spots taken.
+**Lapsing (Confirmed).** The owner ruled on November 29, 2026: a sign-up waiting for approval lapses after a certain amount of time. How long it waits before lapsing is configurable by the event board. The default is 5 days.
 
 **Open decisions.**
 
-- **The length of the expiry,** and who sets it: the application, the organization, or the event board.
-- **A reminder.** Whether the approver is reminded before a request lapses.
-- **After a lapse.** Whether the user may ask again at once.
-- **Capacity lowered while requests wait.** What happens to held spots when the event board lowers a station's capacity below the spots taken plus the spots held.
-- **Promotion from the waiting list.** When a held spot opens through a decline or a lapse, whether it goes first to the station's waiting list.
+- **Promotion from the waiting list.** When a spot opens, whether it goes first to the station's waiting list.
 
-### 5B.7 The event board sets how each station is joined
+### 5B.7 Approval is set at the event level and station by station
 
-Recorded October 5, 2026, from the owner's choice among four options. This settles the item "Who chooses the mode" that 5B.4 listed.
+The owner ruled on November 29, 2026, replacing every earlier statement on whether joining a station requires approval.
 
 **The rule. (Confirmed)**
 
 1. **Each station is joined in one of two ways:** at once, or with approval, as 5B.1 describes.
-2. **The event board sets which, station by station.** The board of the event the station belongs to chooses for each of its stations.
+2. **A checkbox at the event level.** When it is selected, the approval checkbox of every station of the event is selected. The Event Chair, a Board Member, the Event Administrator or a participant with the permission may then deselect any station that will not require approval.
+3. **The reverse also holds.** When the event-level checkbox is not selected, a person with the permission may select any station that will need approval.
 
-Example: the event board of Halloween Bash sets Face Painting to join with approval and Cake Walk to join at once. A user who asks to join Cake Walk takes an open spot immediately. A user who asks to join Face Painting sends a request, which holds a spot as 5B.6 says, and the Station Chair of Face Painting decides it.
-
-The event board therefore holds both settings of a station: its capacity (section 5C) and how it is joined.
+Example: the Halloween Bash board selects the event-level checkbox. Face Painting, Cake Walk and Bake Sale each require approval. The board deselects Cake Walk, and a person who signs up for Cake Walk takes an open spot at once.
 
 **Effect on the wireframes.**
 
-- **S3, Create station:** has a choice, "How people join this station", with the two ways and a line saying the event board sets it.
-- **S5, Station roster:** states how people join the station and has a "Change how people join" button, shown to the event board.
-- **Screen 7:** the bracketed open question is replaced by a line saying the event board set the station to join with approval.
+- **S3, Create station:** the station's approval setting.
+- **S5, Station roster:** states how people join the station, with the button to change it shown to those with the permission.
+- **The event-level checkbox:** where it sits is not yet decided.
 
 **Open decisions.**
 
-- **The starting choice.** Which of the two ways a new station starts with. The wireframe shows "join at once" selected.
-- **Changing the way while requests wait.** What happens to waiting requests when the board changes a station from "join with approval" to "join at once". The reading closest to the rules is that each waiting request is approved, since each already holds a spot.
-- **How the board decides.** Whether the Event Board Chair sets it alone or the board decides together, the same question 5C.4 asks about capacity.
+- **Changing the event-level checkbox later.** Whether it overrides the stations already set one by one.
+- **A station created later.** Whether it starts as the event-level checkbox is set.
+- **Changing the way while requests wait.** What happens to waiting requests when a station changes from "join with approval" to "join at once".
 
 ### 5B.8 A participant signs up for a station
 
@@ -873,21 +861,10 @@ Example, the chair first: Lincoln Elementary PTA creates Spring Fair with a boar
 
 ### 5G.1 The rule (Confirmed)
 
-The owner decided this on October 9, 2026: each event has a set limit on participants, and the event board sets it.
+The owner ruled on November 29, 2026, in words that replace every earlier statement on this issue, including the rulings of October 9 and 10, 2026: "An event-level participant limit is derived from the station-level limits. In other words, there is no actual event-level limit. The limits are set at the station level."
 
-- The limit counts every participant of the event: registrants, subscribers, and people appointed to a position (5D).
-- The event board sets and changes the limit on S2, under "Participants".
-- Once the limit is reached, the event takes no new registrations.
-
-Example: the Halloween Bash board sets 60 participants. With 42 participants, S2 shows "42 of 60 participants", and registration stays open until the 60th.
-
-**Waiting registrations (Confirmed).** A registration waiting for the event board's approval holds a place under the limit. The owner decided this on October 10, 2026.
-
-Example: Halloween Bash has a limit of 60. 58 participants are approved and 2 registrations are waiting. The 60 places are held, and the event takes no new registrations.
-
-**Lowering the limit (Confirmed).** The event board cannot lower the limit below the number of places held. It first reduces the number of participants, then lowers the limit. The owner decided this on October 10, 2026. Since a waiting registration holds a place, the places held include waiting registrations.
-
-Example: Halloween Bash holds 60 places, 58 participants and 2 waiting registrations. The board wants a limit of 50. PhoenixEvent refuses until 10 places are freed; then the board lowers the limit to 50.
+- The event has no limit of its own. Its limit is derived from the spots of its stations (5C).
+- The event board sets no limit on participants on S2; it sets each station's spots (S3, S5).
 
 ### 5G.2 Open decisions
 
@@ -930,6 +907,22 @@ Example: Halloween Bash has a station, Ring Toss, with no Station Chair. It is l
 - **How the station members approve.** How many must approve, and when the approval closes.
 - **How the board appoints.** Whether the Event Board Chair appoints alone or the board decides together, the same question 5C.4 asks about capacity.
 - **A station with one member, or none.** Who approves the new chair when the station has one member or none.
+
+## 5H. Waiting lists and the pool of unassigned participants
+
+### 5H.1 The rule (Confirmed)
+
+The owner ruled on November 29, 2026, replacing any other contradictory statement.
+
+1. **The event board decides, at the event level, between a waiting list and a pool of unassigned participants.** When every station of the event is full, additional registrants go on the event-level waiting list or into the pool of unassigned participants, as the board decided. This choice exists at the event level only.
+2. **The event board also decides whether to have a waiting list at the station level.** Once a station is full, people signing up for it go on that station's waiting list.
+
+**Until waiting lists are built (Confirmed).** The owner ruled on November 29, 2026: waiting lists stay in a later release (16B.2, feature 13), and until then the pool of unassigned participants is used.
+
+### 5H.2 Open decisions
+
+- **A full station with no waiting list.** What a person who tries to sign up for it is told, and where they go.
+- **The organization's say.** Whether section 5's rule, that an organization may prohibit or request waiting lists before the event board is formed, still stands.
 
 ## 6. Configurable vocabulary and titles
 
@@ -1057,7 +1050,6 @@ Each action of the first release (16B.2) and the roles that may take it. The own
 | Invite a person to join an event, before registration opens | O2, A9, D6 | Organization Leadership, Organization Administrator, Event Administrator, Event Board Chair, Event Board Members; only to an event in which the sender is a participant, except Organization Leadership and Organization Administrators (4A.11) | Confirmed |
 | Invite a person to set up an organization member account on the organization's website | D6 | Organization Leadership, Organization Administrator, the Event Board, any event participant (4A.11) | Confirmed |
 | Set up a requested organization member account | — | Event Administrator, if the process includes event registration; otherwise Organization Administrator (4A.11) | Confirmed |
-| Set the limit on participants | S2 | Event Board Chair, Event Board Members | Confirmed in 5G.1 |
 | Set policies, choose the theme | O3, C5 | Organization Administrator | Confirmed |
 | Create an event | S1 | Organization Administrator | Confirmed |
 | Edit an event | O1, S1 | By default: Organization Administrator, Event Administrator, Event Chair (16B.6) | Confirmed |
@@ -1071,6 +1063,7 @@ Each action of the first release (16B.2) and the roles that may take it. The own
 | Remove an Event Board Member before an Event Chair exists | S7, S8 | Unanimous Event Board vote, that member recused, and an Organization Leadership agent's approval (5D.3) | Confirmed |
 | Appoint or replace the Event Administrator | D1 | Organization Leadership | Confirmed in 7B.7 |
 | Create stations, set spots and how people join | S3, S5 | Event Board Chair, Event Board Members, Event Administrator | Confirmed |
+| Delete a station | S5 | Event Board Chair, Event Board Members, Event Administrator (owner's ruling of November 29, 2026) | Confirmed |
 | Appoint or replace a Station Chair | S3, D2 | Event Board Chair, Event Board Members, Event Administrator | Confirmed |
 | Approve or decline registrations | S4 | Event Board Chair, Event Board Members, Event Administrator | Confirmed |
 | Assign or remove people in a station | S5, D3, D4 | That station's Station Chair, and the event board | Confirmed |
@@ -1392,7 +1385,7 @@ Acceptance criteria that depend on open policy choices will be expanded when tho
 - A person may join every station in an event that has an open spot, with no limit on the number of stations.
 - A station's capacity is set by the event board of its event, and an organization has no setting that limits stations per person.
 - A person appointed Event Board Chair, Event Board Member, Event Administrator or Station Chair is a participant of that event from the moment of appointment, and never appears in the approval queue.
-- A request to join a station that requires approval holds 1 spot from the moment it is sent until it is approved, declined, withdrawn or lapsed.
+- A request to join a station that requires approval holds no spot; the station counts its members only, and sign-up is first come, first served (5B.6).
 - A user who asks to join a station whose remaining spots are all held by waiting requests is treated as asking to join a full station.
 - A request with no answer by its expiry time becomes Lapsed, and the spot it held is open to the next request.
 - How a station is joined, at once or with approval, is set for each station by the event board of its event, and two stations of one event may differ.
@@ -1516,7 +1509,7 @@ The first release carries the core path: an organization creates an event, forms
 | 8 | Forms, empty lists and confirmations, the shared patterns | E4, E5, D4 | First |
 | 9 | Themes: the three built-in themes | C5 | First. Added themes (D7) come later. |
 | 10 | Who may create an event: rules, bodies, proposals, review | G1 to G5 | Later. The first release uses the ready-made "Direct" set: Organization Administrators create events. |
-| 11 | Join a station with approval: a request holds a spot, expiry, approve or decline | 7, 8, 9 | Later |
+| 11 | Join a station with approval: first come, first served, approve or decline | 7, 8, 9 | Later |
 | 12 | A participant's request to chair a station, approved by the station members | S9 | Later. The event board appoints Station Chairs. |
 | 13 | Waiting lists | 5, S6, and the waiting list parts of O3 and S2 | Later |
 | 14 | Public event page; public, unlisted and private events | C1 | Later |
@@ -1559,7 +1552,7 @@ A review on October 9, 2026 of the first-release features against the open lists
 6. **What screen A1 offers (4A.4)** a person who arrives with no organization address. Settled in 4A.7: a lookup by email address that answers by email, confirmed by the owner on October 20, 2026.
 7. **Appointment and registration (5D.3).** Settled: the first question is withdrawn; a person who resigns from any seat stays a participant; a person must resign from their seat before cancelling. A seat holder is replaced only upon resignation, termination, incapacitating illness or death, for every seat; a person replaced because of illness does not keep their place. A Station Chair who resigns keeps their spot in the station, and a new Station Chair comes from the participants of that station.
 8. **Before the board is formed (5E.4).** Settled: registration is not open before the board is formed. The board is formed once there is a chair and board members.
-9. **A limit on participants (S4).** Settled in 5G.1: the event board sets a limit. A registration waiting for approval holds a place (5G.1). The limit cannot be lowered below the places held (5G.1). The question on appointments at the limit is withdrawn (5G.2).
+9. **A limit on participants (S4).** Settled in 5G.1: the event has no limit of its own; its limit is derived from its stations' spots (owner's ruling of November 29, 2026). The question on appointments at the limit is withdrawn (5G.2).
 
 ### 16B.5 Setup tasks for the owner before Phase 1
 
@@ -1585,6 +1578,11 @@ The owner ruled these on November 6, 2026, before Phase 3 builds O3, Policies, a
 - **O2 is named Members (Confirmed).** The owner ruled on November 26, 2026: the page formerly titled "Members and roles" is titled "Members", and the link to it on O1 says "Members".
 - **The Event page, screen 1 (Confirmed).** The owner ruled on November 28, 2026: the event's name on O1, Organization home, links to its Event page. The Event page shows the event's name, visibility, date, location and description, as the wireframe draws them; the Event Chair; a link to the Event board; a link to the event participants; the event's stations; and the "Register for this event" section. Until features 6 and 7 are built, the stations, the event participants and registration show on the page, marked "Not yet available". "Pay to participate" stays hidden (feature 17). "Manage event" stays on O1 for now, until the owner has a better understanding of how the data is presented.
 - **Who may open the event participants list (Confirmed).** The owner ruled on November 28, 2026: every participant of the event may open it. An appointed person is a participant (5D.1).
+- **Registering again (Confirmed).** The owner ruled on November 29, 2026: a person whose registration for an event was declined, or who cancelled it, may register for that event again. A person has only three attempts to register for an event; the third decline or cancellation is final.
+- **What Register for event builds with (Confirmed).** The owner ruled on November 29, 2026: Register for event, the approval queue (S4), My registrations (screen 6) and the Event participants list are built in one step; invitations (D6) follow as the next step. The owner ruled on November 29, 2026 that stations and their spots (feature 7) are built first, since an event's limit is derived from its stations' spots (5G.1); Register for event follows.
+- **Building the application and using it are two workflows (Confirmed).** The owner stated on November 29, 2026, replacing any contradictory statement: in using the application, a participant with the proper permission creates an event and fills in its properties; then a participant with the proper permission, most likely the same one, creates each station and fills in its properties; a person who is registering registers for the event, and then signs up for a specific station. The order of construction, stations before Register for event, is the order of building the code, not a step a person takes.
+- **Deleting a station (Confirmed).** The owner ruled on November 29, 2026: those who create stations may delete them, the Event Board Chair, Event Board Members and Event Administrator (7B.6).
+- **Registering when the stations are full (Confirmed).** The owner ruled on November 29, 2026: a person may still register when every station's spots are taken, and goes either on a waiting list or into a pool of unassigned participants (5H).
 - **O8 is named Officers (Confirmed).** The owner ruled on November 26, 2026: the page formerly titled "Organization officers" is titled "Officers", and the link to it on O1 says "Officers". The owner's words of October 16, 2026, "Give them their own page as Organization officers", stay as quoted (4A.10).
 
 ## 17. Task review and unresolved decisions
@@ -1598,7 +1596,7 @@ Each item of the original task review, as of version 0.81.
 5. **Email-verification timing, username rules, password policy and token lifetimes.** Settled in 8A.1, 8A.2 and 4A.8.
 6. **Organization selection during login, and exclusivity across tabs, devices and sessions.** Settled in 4A.1, 4A.2 and 4A.5. How the rule holds at an address an organization owns is held by the owner (4A.5).
 7. **The RBAC matrix, elevated system access and audit requirements.** The role set is settled in 7B.1, the first-release permissions in 7B.6, and System Administrator access in 7A.1. The full matrix (7B.5), the support-session details (7A.4) and the audit requirements are open.
-8. **Board and station chair registration, capacity changes, approval reservation and assignment defaults.** Settled in 5D.1 (appointment makes a participant), 5C.4 (lowering capacity), 5B.6 (a waiting request holds a spot) and 5B.7 (the board sets how each station is joined). The rest is open in 5B.4 and 5C.4.
+8. **Board and station chair registration, capacity changes, approval reservation and assignment defaults.** Settled in 5D.1 (appointment makes a participant), 5C.4 (lowering capacity), 5B.6 (a waiting sign-up holds no spot) and 5B.7 (approval is set at the event level and station by station). The rest is open in 5B.4 and 5C.4.
 9. **Waiting list order and promotion, closing a list, and policy changes after the board is formed.** Waiting list governance is settled (section 21). Order and promotion are open.
 10. **Chat activation scope, moderation, notifications, retention and what happens when the plan ends.** Open.
 11. **Paid features, billing rules, individual-payment scope, payment provider, prices, renewal and refunds.** What each payment covers is settled in 3A and 7C. Seat counting is withdrawn (3A.3). The rest is open (7C.5).
@@ -1679,7 +1677,7 @@ These are already visible on screens. Each is a business rule or a logic require
 | 3, 4, 6, 9, D3, S3, S5 | A station's capacity is the only limit on joining it, and the event board sets it. A person may join any number of stations in an event. | Confirmed |
 | O3, 4, 7, 9 | A person is a participant of the event before signing up for one of its stations. | Confirmed |
 | 7, S3, S5 | The event board sets, for each station, whether people join at once or with approval. | Confirmed |
-| 7, 8, 9 | A waiting request to join a station holds 1 spot until it is decided, and lapses at its expiry time. | Confirmed rule, Proposed details |
+| 7, 8, 9 | A waiting request to join a station holds no spot; the station counts its members; sign-up is first come, first served (5B.6). | Confirmed |
 | 2, S4 | Registration follows the organization's approval policy. | Confirmed |
 | S4 | Every member of the event board, the chair and the Event Administrator may approve or decline a registration. The first answer counts (7B.6). | Confirmed |
 | O2 | O2 lists the members who take part in a current event or took part in a past event, each with their roles (4A.10). | Confirmed |
@@ -1687,7 +1685,7 @@ These are already visible on screens. Each is a business rule or a logic require
 | O2, D6 | An invitation invites a person to join an event. It may go to anyone in the sender's organization; a person O2 does not list is invited by email. An invitation is an offer to register once registration opens. Who may send one depends on whether registration is open, a sender invites only to their own events (Organization Leadership and Organization Administrators to any), and accepting gives a link to create an account and registers the person once registration opens (4A.11). | Confirmed |
 | A8, A9, O2 | The owner of a profile edits it (A8); anyone else logged in reads it (A9), with Invite member once invitations are built. The read view shows only what the owner has made visible: to the public (not logged in, with a warning), organization members, event participants or station members. A private element shows nowhere, O2 included. The levels nest, and the name shown is visible at least to organization members (8B.4). | Confirmed |
 | S2, S7, S8 | Registration opens only once the event board is formed (5E.4). | Confirmed |
-| S2 | The event board sets a limit on participants (5G.1). | Confirmed |
+| S3, S5 | An event's limit on participants is derived from its stations' spots; the event has no limit of its own (5G.1). | Confirmed |
 | O3, D1 | Each organization decides whether the Event Administrator holds a seat on the event board; the default is no seat. Organization Leadership appoints the Event Administrator (7B.7). | Confirmed |
 | S2, S7, S8, D1 | A position on an event board is a seat. | Confirmed |
 | S1, S7, S8, G1 | The Organization creates the event first. The board and the chair follow in the order the rule names: the board first, or the chair first. Until rules arrive, the person creating the event chooses the order on S1 (16B.6). | Confirmed |

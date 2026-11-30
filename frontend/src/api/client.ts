@@ -265,6 +265,8 @@ export interface EventSummary {
   board_order: BoardOrder;
   can_edit: boolean;
   formed: boolean;
+  /* How many stations the event has (O1); absent outside the events list. */
+  stations?: number;
 }
 
 export interface NewEvent {
@@ -389,3 +391,154 @@ export const decideRemoval = (accessToken: string, id: string, removal: string, 
 /* carries: the Event Board's decision when someone abstained. */
 export const closeVoting = (accessToken: string, id: string, removal: string, carries?: boolean) =>
   call<Board>("POST", `${removalsPath(id)}/${encodeURIComponent(removal)}/close`, carries === undefined ? {} : { carries }, accessToken);
+
+/* Stations and their spots (16B.2 feature 7). An event's limit is derived
+   from its stations' spots (5G.1, owner's ruling of November 29, 2026). */
+export type StationStatus = "open" | "full" | "closed";
+
+export interface Station {
+  id: string;
+  name: string;
+  description: string | null;
+  capacity: number;
+  taken: number;
+  chair_id: string | null;
+  chair_name: string | null;
+  status: StationStatus;
+  join_mode: "at_once" | "with_approval";
+  you_are_in: boolean;
+}
+
+export interface EventStations {
+  stations: Station[];
+  can_create: boolean;
+  participant: boolean;
+}
+
+export interface StationMember {
+  id: string;
+  name: string;
+  chair: boolean;
+  joined_at: string;
+}
+
+export interface StationDetail {
+  event: EventSummary;
+  station: Station;
+  members: StationMember[];
+  participant: boolean;
+  can_manage: boolean;
+  can_assign: boolean;
+  can_join: boolean;
+  can_leave: boolean;
+  assign_candidates: { id: string; name: string }[] | null;
+  chair_candidates: { id: string; name: string }[] | null;
+}
+
+export interface NewStation {
+  name: string;
+  description: string;
+  capacity: string;
+  chair: string;
+}
+
+const stationsPath = (id: string) => `/events/${encodeURIComponent(id)}/stations`;
+const stationPath = (id: string, station: string) => `${stationsPath(id)}/${encodeURIComponent(station)}`;
+
+export const getEventStations = (accessToken: string, id: string) =>
+  call<EventStations>("GET", stationsPath(id), undefined, accessToken);
+
+export const createStation = (accessToken: string, id: string, s: NewStation) =>
+  call<Station>("POST", stationsPath(id), s, accessToken);
+
+export const getStation = (accessToken: string, id: string, station: string) =>
+  call<StationDetail>("GET", stationPath(id, station), undefined, accessToken);
+
+export const updateStation = (accessToken: string, id: string, station: string, s: NewStation) =>
+  call<StationDetail>("PUT", stationPath(id, station), s, accessToken);
+
+export const appointStationChair = (accessToken: string, id: string, station: string, person: string) =>
+  call<StationDetail>("POST", `${stationPath(id, station)}/chair`, { person }, accessToken);
+
+/* Assign member (D3) with a person; Join station with none. */
+export const addToStation = (accessToken: string, id: string, station: string, person?: string) =>
+  call<StationDetail>("POST", `${stationPath(id, station)}/members`, person ? { person } : undefined, accessToken);
+
+/* Remove from station (D4), or Leave station for oneself. */
+export const removeFromStation = (accessToken: string, id: string, station: string, person: string) =>
+  call<StationDetail>("DELETE", `${stationPath(id, station)}/members/${encodeURIComponent(person)}`, undefined, accessToken);
+
+export const deleteStation = (accessToken: string, id: string, station: string) =>
+  call<object>("DELETE", stationPath(id, station), undefined, accessToken);
+
+/* Register for event (16B.2 feature 6): screens 1, 2, 6, S4 and the Event
+   participants list. */
+export type RegistrationStatus = "pending" | "approved" | "declined" | "cancelled";
+
+export interface RegistrationState {
+  open: boolean;
+  takes_registrants: boolean;
+  approval_required: boolean;
+  participant: boolean;
+  seat_holder: boolean;
+  registration: { id: string; status: RegistrationStatus; sent_at: string } | null;
+  attempts_left: number;
+  can_register: boolean;
+  can_cancel: boolean;
+  every_station_full: boolean;
+  can_decide: boolean;
+  pending: number;
+}
+
+export interface QueueEntry {
+  id: string;
+  person_id: string;
+  name: string;
+  status: RegistrationStatus;
+  sent_at: string;
+  decided_by: string | null;
+  decided_position: string | null;
+  decided_at: string | null;
+}
+
+export interface Queue {
+  event: EventSummary;
+  waiting: QueueEntry[];
+  decided: QueueEntry[];
+}
+
+export interface MyRegistration {
+  event: EventSummary;
+  status: RegistrationStatus;
+  seat_holder: boolean;
+  can_cancel: boolean;
+  stations: { id: string; name: string; chair: boolean }[];
+}
+
+export interface Participants {
+  event: EventSummary;
+  participants: { id: string; name: string; roles: string[]; stations: string[]; unassigned: boolean }[];
+}
+
+const eventPath = (id: string) => `/events/${encodeURIComponent(id)}`;
+
+export const getRegistration = (accessToken: string, id: string) =>
+  call<RegistrationState>("GET", `${eventPath(id)}/registration`, undefined, accessToken);
+
+export const registerForEvent = (accessToken: string, id: string) =>
+  call<RegistrationState>("POST", `${eventPath(id)}/registration`, undefined, accessToken);
+
+export const cancelRegistration = (accessToken: string, id: string) =>
+  call<RegistrationState>("DELETE", `${eventPath(id)}/registration`, undefined, accessToken);
+
+export const getApprovalQueue = (accessToken: string, id: string) =>
+  call<Queue>("GET", `${eventPath(id)}/registrations`, undefined, accessToken);
+
+export const decideRegistration = (accessToken: string, id: string, registration: string, approve: boolean) =>
+  call<Queue>("POST", `${eventPath(id)}/registrations/${encodeURIComponent(registration)}/decision`, { approve }, accessToken);
+
+export const getMyRegistrations = (accessToken: string) =>
+  call<{ registrations: MyRegistration[] }>("GET", "/my-registrations", undefined, accessToken).then((d) => d.registrations);
+
+export const getParticipants = (accessToken: string, id: string) =>
+  call<Participants>("GET", `${eventPath(id)}/participants`, undefined, accessToken);

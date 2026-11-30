@@ -1,6 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, getBoard, type Board } from "@/api/client";
+import { ApiError, getBoard, getEventStations, getRegistration, type Board } from "@/api/client";
+import { RegistrationPanel } from "./Registration";
+import { StationCard } from "./Stations";
 import { useSession } from "@/session";
 import SignedInShell from "@/pages/SignedInShell";
 import { Alert } from "@/pages/account/parts";
@@ -9,10 +11,8 @@ import { formatDate } from "@/pages/organization/OrgHome";
 
 /* Screen 1, Event page, opened from the event's name on Organization home
    (O1). The owner's rulings of November 28, 2026: it shows the Event Chair, a
-   link to the Event board, the event participants and the stations; stations,
-   event participants and registration are marked "Not yet available" until
-   they are built (16B.2, features 6 and 7). Pay to participate stays hidden
-   (feature 17). It reads the Event board, which every member may read. */
+   link to the Event board, the event participants, the stations and Register
+   for this event. Pay to participate stays hidden (16B.2, feature 17). */
 export default function EventPage() {
   const { address, session } = useSession();
   const { id = "" } = useParams();
@@ -52,11 +52,14 @@ const LOCK = (
   </svg>
 );
 
-const NOT_YET = <span className="pe-badge pe-badge--neutral">Not yet available</span>;
-
 function EventView({ board, orgName }: { board: Board; orgName: string }) {
   const { session } = useSession();
   const e = board.event;
+  const registration = useQuery({
+    queryKey: ["registration", e.id],
+    queryFn: () => getRegistration(session!.access_token, e.id),
+    enabled: !!session,
+  });
   const when = [e.date && formatDate(e.date), e.location].filter(Boolean).join(" · ");
   const chair = board.seats.find((s) => s.position === "chair");
   return (
@@ -89,32 +92,62 @@ function EventView({ board, orgName }: { board: Board; orgName: string }) {
           <Link className="pe-link" to={`/events/${e.id}/board`}>
             Event board
           </Link>
-          <span className="pe-link pe-link--unavailable" aria-disabled="true">
-            Event participants {NOT_YET}
-          </span>
+          {registration.data?.participant && (
+            <Link className="pe-link" to={`/events/${e.id}/participants`}>
+              Event participants
+            </Link>
+          )}
         </nav>
       </div>
       <div className="pe-board-grid pe-event-page__grid">
-        <section className="pe-stack">
-          <div className="pe-title-line">
-            <h2 className="pe-section-title">Stations</h2>
-            {NOT_YET}
-          </div>
-          <div className="pe-card pe-stack pe-empty">
-            <p className="pe-dialog__body">The stations of {e.name} appear here once stations are built.</p>
-          </div>
-        </section>
-        <section className="pe-card pe-stack">
-          <div className="pe-title-line">
-            <h2 className="pe-card__title">Register for this event</h2>
-            {NOT_YET}
-          </div>
-          <p className="pe-dialog__body">Registration for events of {orgName} comes in a later step.</p>
-          <button type="button" className="pe-btn pe-btn--primary" disabled>
-            Register for event
-          </button>
-        </section>
+        <StationsSection eventId={e.id} eventName={e.name} />
+        <RegistrationPanel eventId={e.id} eventName={e.name} orgName={orgName} />
       </div>
     </>
+  );
+}
+
+/* The event's stations (screens 1 and 3), with Create station for the event
+   board (7B.6). */
+function StationsSection({ eventId, eventName }: { eventId: string; eventName: string }) {
+  const { session } = useSession();
+  const stations = useQuery({
+    queryKey: ["stations", eventId],
+    queryFn: () => getEventStations(session!.access_token, eventId),
+    enabled: !!session,
+  });
+  const list = stations.data?.stations ?? [];
+  const mine = list.filter((st) => st.you_are_in).length;
+  return (
+    <section className="pe-stack" aria-labelledby="stations-heading">
+      <div className="pe-title-line">
+        <h2 className="pe-section-title" id="stations-heading">
+          Stations
+        </h2>
+        {stations.data?.can_create && (
+          <Link className="pe-btn pe-btn--primary" to={`/events/${eventId}/stations/new`}>
+            Create station
+          </Link>
+        )}
+      </div>
+      {stations.isError && <Alert>The stations did not load. Reload the page to try again.</Alert>}
+      {stations.data?.participant && (
+        <p className="pe-text">
+          You are in {mine} {mine === 1 ? "station" : "stations"}. You may join every station that has an open spot.
+        </p>
+      )}
+      {stations.data && list.length === 0 && (
+        <div className="pe-card pe-stack pe-empty">
+          <p className="pe-dialog__body">{eventName} has no stations yet. The event board creates them.</p>
+        </div>
+      )}
+      {list.length > 0 && (
+        <div className="pe-event-grid">
+          {list.map((st) => (
+            <StationCard key={st.id} eventId={eventId} station={st} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

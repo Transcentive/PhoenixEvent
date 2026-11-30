@@ -197,7 +197,7 @@ function EventForm({ orgName, existing }: { orgName: string; existing?: EventSum
             <h2 className="pe-card__title" id="delete-heading">
               Delete {existing.name}?
             </h2>
-            <p className="pe-dialog__body">This deletes the event and its board. It cannot be undone.</p>
+            <p className="pe-dialog__body">This deletes the event, its board and its stations. It cannot be undone.</p>
             <div className="pe-actions">
               <button className="pe-btn pe-btn--secondary" type="button" onClick={() => setConfirming(false)}>
                 Keep the event

@@ -213,3 +213,67 @@ is in `docs/specification/`.
   Every event participant may open the event participants list. Built
   (`frontend/src/pages/event/EventPage.tsx`, route `/events/:id`, reads the
   Event board; no backend change), checks green, committed and pushed (fbb43c8), awaiting his test.
+
+- 2026-11-29: limit, registering again and order ruled (spec v1.10 draft
+  5G.1, 16B.6): an event's limit is derived from its stations' spots, with no
+  event-level limit; a declined or cancelled person may register again, three
+  attempts at most, the third decline or cancellation final; stations first,
+  then Register for event with the approval queue, My registrations and the
+  Event participants list; invitations (D6) after that.
+- 2026-11-29: stations built (feature 7), uncommitted, awaiting his test.
+  Migration 000010 (stations, station_members); `accounts/stations.go`,
+  `server/stations.go`; pages in `frontend/src/pages/event/Stations.tsx`:
+  station cards and Create station on the Event page, Station page (Join,
+  Leave), Station roster (Assign member D3, Remove from station D4 with an
+  email, Appoint the Station Chair when there is none), Create and Edit
+  station (S3; Change capacity opens Edit station). Lowering capacity below the
+  people in it is refused (5C.4). Join with approval is shown greyed out as a
+  later release. Organization home counts each event's stations. Dev DB backed
+  up first (.local/backups/phoenixevent-before-000010-20261129-1219.dump);
+  migrated with 9 events, 45 board seats, 64 accounts intact.
+  Proposed, for his look: the Station roster is its own page, linked from the
+  Station page for the Station Chair and the event board; a non-participant
+  sees "Participants of [EVENT] sign up for its stations." (5B.8 leaves this
+  open); the Station Chair is not removed with Remove from station (5D.3: the
+  seat is resigned or replaced first).
+  Not built: Delete station (who may delete is his to rule; asked);
+  Replace chair (D2) for a Station Chair; resigning a seat.
+- 2026-11-29: ruled (spec v1.10 draft 16B.6, 5B.6, 7B.6): Delete station by
+  those who create stations (built: Delete station on Edit station, with a
+  confirmation; checks green; uncommitted); a person may register when every
+  station is full and goes on a waiting list or into a pool of unassigned
+  participants; a station counts its members only, a sign-up waiting for
+  approval holds no spot, first come, first served (5B.6 rewritten).
+- 2026-11-29: station approval ruled (spec v1.10 draft 5B.7 rewritten): an
+  event-level checkbox selects approval for every station; those with the
+  permission deselect stations, or with it unselected, select stations. Not
+  built (join with approval is feature 11, a later release).
+- 2026-11-29: waiting lists ruled (spec v1.10 draft 5H): the event board
+  chooses, at the event level only, an event-level waiting list or a pool of
+  unassigned participants for registrants when every station is full; the
+  board also chooses whether stations have waiting lists; a full station sends
+  sign-ups to its waiting list. Not built. Open: a full station with no
+  waiting list; whether section 5's organization prohibit/request rule stands.
+- 2026-11-29: until waiting lists are built (feature 13, still later), everyone
+  without a spot goes into the pool of unassigned participants.
+- 2026-11-29: a sign-up waiting for approval lapses after a certain time
+  (5B.6), the time configurable by the event board, default 5 days.
+- 2026-11-29: Register for event built (feature 6, screens 1, 2, 6, S4, Event
+  participants), uncommitted, awaiting his test. Migration 000011
+  (registrations); `accounts/registrations.go`, `server/registrations.go`,
+  `frontend/src/pages/event/Registration.tsx`. Registration panel on the Event
+  page (only once the board is formed and the organization takes registrants),
+  approval by the event board when Policies ask, first answer counts, email on
+  decision, Cancel registration (leaves the event's stations; seat holders
+  resign first, and resigning is not built), three attempts, pool of
+  unassigned participants, My registrations (linked from Organization home),
+  Event participants (participants only), Members (O2) now includes registrants
+  and station members. Dev DB backed up first
+  (.local/backups/phoenixevent-before-000011-20261129-1309.dump).
+  Proposed, for his look: an email on decline as well as approval; the
+  "Unassigned participants" list holds approved registrants with no station,
+  whether or not stations are full.
+  Not built: invitations (D6, next); the 5-day lapse waits for station
+  approval; the "station members" visibility level (8B.4) still shows to
+  nobody.
+

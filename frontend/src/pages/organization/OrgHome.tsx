@@ -28,6 +28,9 @@ export default function OrgHome() {
         </span>
         <h1 className="pe-page-title">{orgName}</h1>
         <nav className="pe-links" aria-label={orgName}>
+          <Link className="pe-link" to="/my-registrations">
+            My registrations
+          </Link>
           <Link className="pe-link" to="/members">
             Members
           </Link>
@@ -108,7 +111,8 @@ function EventCard({ event }: { event: EventSummary }) {
         </span>
       </div>
       {when && <p className="pe-dialog__body">{when}</p>}
-      <p className="pe-dialog__body">{event.formed ? "Event board formed" : "Event board forming"} · 0 stations</p>
+      <p className="pe-dialog__body">{event.formed ? "Event board formed" : "Event board forming"} · {event.stations ?? 0}{" "}
+        {event.stations === 1 ? "station" : "stations"}</p>
       <div className="pe-actions">
         <Link className="pe-btn pe-btn--secondary" to={`/events/${event.id}/board`}>
           Manage event

@@ -25,6 +25,8 @@ type Event struct {
 	CanEdit bool `json:"can_edit"`
 	// Whether the board has its chair and board members (5E.4).
 	Formed bool `json:"formed"`
+	// Stations: how many stations the event has (O1).
+	Stations int `json:"stations"`
 }
 
 // NewEvent is what S1, Create event, sends. The board's capacity arrives as
@@ -68,6 +70,9 @@ func (s *Service) Events(ctx context.Context, org *Organization, actorID string)
 		if err := s.db.QueryRow(ctx, `
 			SELECT bool_or(position = 'chair') IS TRUE AND bool_or(position = 'member') IS TRUE
 			FROM event_board WHERE event_id = $1`, list[i].ID).Scan(&list[i].Formed); err != nil {
+			return nil, err
+		}
+		if err := s.db.QueryRow(ctx, `SELECT count(*) FROM stations WHERE event_id = $1`, list[i].ID).Scan(&list[i].Stations); err != nil {
 			return nil, err
 		}
 	}

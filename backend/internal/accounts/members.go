@@ -20,11 +20,12 @@ var positionLabels = map[string]string{
 	"chair":               "Event Chair",
 	"member":              "Board Member",
 	"event_administrator": "Event Administrator",
+	"station_chair":       "Station Chair",
 }
 
 // Members lists the organization's members who take part in an event, current
-// or past (4A.10). Appointment to an event board makes a person a participant
-// (5D.1); registrations and stations add to this once they are built. Each
+// or past (4A.10): those with an approved registration, a seat on an event
+// board, or a place in a station (5D.1). Each
 // member shows their roles in those events. The email address and the roles
 // follow the levels the member chose (8B.4): public and organization members
 // are seen by every member; event participants by those taking part in the
@@ -35,10 +36,17 @@ func (s *Service) Members(ctx context.Context, org *Organization, viewerID strin
 		deputy                              bool
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT b.account_id, b.event_id, e.name, b.position, b.deputy
-		FROM event_board b JOIN events e ON e.id = b.event_id AND e.organization_id = b.organization_id
-		WHERE b.organization_id = $1
-		ORDER BY e.event_date NULLS LAST, e.name, b.position`, org.ID)
+		SELECT x.account_id, x.event_id, e.name, x.position, x.deputy
+		FROM (
+			SELECT account_id, event_id, position, deputy, organization_id FROM event_board
+			UNION ALL
+			SELECT m.account_id, s.event_id, CASE WHEN s.chair_account_id = m.account_id THEN 'station_chair' ELSE '' END, false, s.organization_id
+			FROM station_members m JOIN stations s ON s.id = m.station_id
+			UNION ALL
+			SELECT account_id, event_id, '', false, organization_id FROM registrations WHERE status = 'approved'
+		) x JOIN events e ON e.id = x.event_id AND e.organization_id = x.organization_id
+		WHERE x.organization_id = $1
+		ORDER BY e.event_date NULLS LAST, e.name, x.position`, org.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -95,6 +103,10 @@ func (s *Service) Members(ctx context.Context, org *Organization, viewerID strin
 				break
 			}
 			if p.RolesLevel == LevelEvent && !self && !viewerEvents[x.event] {
+				continue
+			}
+			// Taking part without a position gives no role.
+			if x.position == "" {
 				continue
 			}
 			label := positionLabels[x.position] + ", " + x.eventName

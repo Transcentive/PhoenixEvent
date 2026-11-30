@@ -18,6 +18,8 @@ import OrgHome from "@/pages/organization/OrgHome";
 import PoliciesPage from "@/pages/organization/Policies";
 import CreateEventPage, { EditEventPage } from "@/pages/event/CreateEvent";
 import EventPage from "@/pages/event/EventPage";
+import { ApprovalQueuePage, MyRegistrationsPage, ParticipantsPage } from "@/pages/event/Registration";
+import { CreateStationPage, EditStationPage, StationPage, StationRosterPage } from "@/pages/event/Stations";
 import EventBoardPage from "@/pages/event/EventBoard";
 import Person from "@/pages/profile/Person";
 import ProfilePage from "@/pages/profile/Profile";
@@ -68,6 +70,13 @@ export default function App() {
       <Route path="/events/new" element={signedIn ? <CreateEventPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/edit" element={signedIn ? <EditEventPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id" element={signedIn ? <EventPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/stations/new" element={signedIn ? <CreateStationPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/stations/:station" element={signedIn ? <StationPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/stations/:station/roster" element={signedIn ? <StationRosterPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/stations/:station/edit" element={signedIn ? <EditStationPage /> : <Navigate to="/login" replace />} />
+      <Route path="/my-registrations" element={signedIn ? <MyRegistrationsPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/registrations" element={signedIn ? <ApprovalQueuePage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/participants" element={signedIn ? <ParticipantsPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/board" element={signedIn ? <EventBoardPage /> : <Navigate to="/login" replace />} />
       <Route path="/login" element={signedIn ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/profile" element={signedIn ? <ProfilePage /> : <Navigate to="/login" replace />} />
