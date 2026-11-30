@@ -1187,7 +1187,7 @@ Decisions, as of version 0.81:
 - **Email-change behavior.** Settled in 8B.3: the person changes it with their current password, as in The Mighty Queue.
 - **Password policy.** Settled in 8A.1.
 - **Token lifetimes.** Settled in 8A.2.
-- **Delivery provider.** Settled in 2A.2: SMTP through Rackspace.
+- **Delivery provider.** Settled in 2A.2: SMTP through Rackspace. The setup is in 8C.
 - **Email branding.** Open.
 
 ## 8A. Passwords and sign-in
@@ -1302,6 +1302,36 @@ Example: Dana makes her personal name visible to organization members and keeps 
 
 None remain. The owner approved the design of A8 and A9 on October 16, 2026, and the decisions once listed here are recorded in 8B.4.
 
+
+## 8C. Sending email
+
+Recorded November 30, 2026, at the owner's request, to follow the setup of The Mighty Queue.
+
+### 8C.1 The Mighty Queue's setup, the model (Confirmed as the model)
+
+The Mighty Queue sends through a Rackspace mailbox on the same droplet:
+
+| Setting | The Mighty Queue |
+| --- | --- |
+| Mail server | `secure.emailsrvr.com` (Rackspace) |
+| Port | 465, encrypted (implicit TLS) |
+| Sending mailbox | `queue@tomsherlock.space`, named "The Mighty Queue" |
+| Sign-in | the sending mailbox's address and its password |
+| Reply-to | `no-reply@tomsherlock.space` |
+
+### 8C.2 PhoenixEvent's setup (Proposed)
+
+- **Its own mailbox.** A Rackspace mailbox such as `phoenixevent@tomsherlock.space`, so its emails show as coming from PhoenixEvent. The owner creates it in Rackspace.
+- **Sign-in.** The mailbox's address and its password, as in The Mighty Queue.
+- **Mail server and port.** `secure.emailsrvr.com`, port 587 with STARTTLS: Rackspace's other encrypted port, which PhoenixEvent's sending code already supports. Port 465 would need a change to that code.
+- **Where the settings live.** In the environment file on the droplet, `/srv/phoenixevent/app/backend/.env`, readable by the service only: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`. The password is never written in the repository, the specification or a conversation; the owner enters it on the droplet.
+- **Until it is set up.** With `SMTP_HOST` empty, every email is written to the service's log in place of being sent.
+- **Checking it.** Once set, the service is restarted and a test email is sent to the owner.
+
+### 8C.3 Open decisions
+
+- **A Settings page for email.** The Mighty Queue keeps its email settings in an admin Settings page, with the password encrypted in its database. Whether PhoenixEvent gets such a page, and who would edit it, is Open.
+- **Reply-to address.** Whether PhoenixEvent's emails carry a reply-to address, as The Mighty Queue's do, is Open.
 ## 9. Public pages and discoverability
 
 Public event pages must support strong search-engine visibility. Organizations must be able to hide events when they prefer. Proposed visibility modes are public/indexable, unlisted/noindex, and private/authenticated; the final vocabulary and controls need approval.
@@ -1560,7 +1590,7 @@ A review on October 9, 2026 of the first-release features against the open lists
 
 - **Access to the repository.** Give the Claude Code session that builds Phase 1 write access to https://github.com/Transcentive/PhoenixEvent.
 - **DNS.** Add the address `phoenixevent.tomsherlock.space` and one address for each test organization, such as `lincolnpta.phoenixevent.tomsherlock.space`, pointing to the existing droplet.
-- **Email.** A sending address and SMTP account through Rackspace for PhoenixEvent's confirmation, reset and invitation emails.
+- **Email.** A sending address and SMTP account through Rackspace for PhoenixEvent's confirmation, reset and invitation emails. How it is set up: 8C.
 - **Copy CLAUDE.md into the repository** when Phase 1 creates its structure, so the wording rule in `claude/CLAUDE.md` governs the code and its comments.
 
 

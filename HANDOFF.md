@@ -316,3 +316,4 @@ is in `docs/specification/`.
   68.183.59.71, then an nginx site and certbot certificate per address
   (docs/installation.md). Email goes to the service log (no SMTP yet).
 - 2026-11-30: he has tested every element of Phase 3 except registration (Register for event, the Approval queue, My registrations, Event participants and invitations still untested by him).
+- 2026-11-30: section 8C, Sending email, added to the spec draft at his request (The Mighty Queue's Rackspace setup as the model; PhoenixEvent's mailbox and port 587 Proposed; a Settings page for email and a reply-to Open).
