@@ -44,7 +44,7 @@ shows Board members on the left and the Event Chair on the right (ruled and buil
 November 25), with the Deputy Board Chair below the Chair and its
 description behind an information icon (November 26). These were committed and pushed on November 26, 2026, not yet tested by the owner. Appoint board member (D1)
 lists all three roles, greying out those the signed-in person may not appoint. The Event page (screen 1) was committed November 28, 2026. Stations (feature 7, migration 000010) were built November 29, 2026, and Register for event (feature 6 without invitations, migration 000011) the same day; both committed and pushed November 30, 2026 (e15c1bf), not yet tested by the owner. Invitations (D6, migration 000012) were built and committed November 30, 2026, not yet tested by the owner. Themes (C5, feature 9, migration 000013) were built and committed November 30, 2026, not yet tested by the owner.
-Nothing has been deployed to the droplet.
+Deployed to the droplet November 30, 2026 (a41cdce) with the development test data; not reachable until the DNS records and the nginx sites with certificates are in place (HANDOFF.md).
 
 The owner's coding design rules for every project (CRUD with permissions;
 screen names with codes alongside) are in `~/.claude/coding-rules.md`.

@@ -303,3 +303,16 @@ is in `docs/specification/`.
   "later release". Theme inheritance and personal themes stay Open (section 12).
   Dev DB backed up first (.local/backups/phoenixevent-before-000013-20261130-1252.dump).
 - 2026-11-30: ruled: Organization Administrators and Organization Leadership may open every event's Event participants list (16B.6). Built, uncommitted.
+- 2026-11-30: FIRST DEPLOY to the droplet on his word ("Let's deploy. Retain all
+  test data."). Provisioned with setup-droplet-shared.sh (role, database,
+  user, unit); added ORG_DOMAIN=phoenixevent.tomsherlock.space, SITE_SCHEME,
+  COOKIE_SECURE, JWT_SECRET to the droplet .env; the dev data restored into
+  the new empty database (3 organizations, 9 events, 71 accounts, 10
+  registrations, 1 station; schema 13); deployed a41cdce, health ok; The
+  Mighty Queue and tomsherlock.space still 200. Pre-deploy dump
+  /root/pe-backups/pre-deploy-2026-11-30-181821/. NOT YET REACHABLE: needs
+  DNS A records (his, at DigitalOcean) for phoenixevent, lincolnpta.phoenixevent,
+  maplegrove.phoenixevent and riverside.phoenixevent .tomsherlock.space ->
+  68.183.59.71, then an nginx site and certbot certificate per address
+  (docs/installation.md). Email goes to the service log (no SMTP yet).
+
