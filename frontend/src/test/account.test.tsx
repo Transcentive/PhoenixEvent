@@ -7,7 +7,7 @@ import { DANA, renderAt } from "./app";
 
 const PTA = {
   kind: "organization",
-  organization: { name: "Lincoln Elementary PTA", slug: "lincolnpta" },
+  organization: { name: "Lincoln Elementary PTA", slug: "lincolnpta", theme: "sunbeam" },
   general_url: "http://phoenixevent.localhost:5174/",
 };
 

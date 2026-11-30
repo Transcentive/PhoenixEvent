@@ -50,7 +50,7 @@ export function signedInAt(path: string, ...handlers: Parameters<typeof server.u
     http.get("/api/v1/address", () =>
       HttpResponse.json({
         kind: "organization",
-        organization: { name: "Lincoln Elementary PTA", slug: "lincolnpta" },
+        organization: { name: "Lincoln Elementary PTA", slug: "lincolnpta", theme: "sunbeam" },
         general_url: "http://phoenixevent.localhost:5174/",
       }),
     ),

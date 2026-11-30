@@ -19,9 +19,12 @@ export async function getHealth(): Promise<Health> {
   throw new Error(`The API answered ${response.status}`);
 }
 
+export type Theme = "sunbeam" | "moonshadow" | "greystone";
+
 export interface Organization {
   name: string;
   slug: string;
+  theme: Theme;
 }
 
 export interface Account {
@@ -480,6 +483,7 @@ export interface RegistrationState {
   takes_registrants: boolean;
   approval_required: boolean;
   participant: boolean;
+  can_see_participants: boolean;
   seat_holder: boolean;
   registration: { id: string; status: RegistrationStatus; sent_at: string } | null;
   attempts_left: number;
@@ -579,3 +583,7 @@ export const getInvitation = (raw: string) =>
 
 export const acceptInvitation = (accessToken: string, raw: string) =>
   call<Invitation>("POST", "/invitation/accept", { token: raw }, accessToken);
+
+/* C5, Theme (feature 9). */
+export const setTheme = (accessToken: string, theme: Theme) =>
+  call<{ theme: Theme }>("PUT", "/theme", { theme }, accessToken);

@@ -79,6 +79,7 @@ func New(d Deps) *gin.Engine {
 		signedIn.GET("/members", h.members)
 		signedIn.GET("/policies", h.getPolicies)
 		signedIn.PUT("/policies", h.setPolicies)
+		signedIn.PUT("/theme", h.setTheme)
 		signedIn.GET("/events", h.events)
 		signedIn.POST("/events", h.createEvent)
 		signedIn.GET("/events/:id", h.getEvent)

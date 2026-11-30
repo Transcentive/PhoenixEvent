@@ -93,7 +93,7 @@ function EventView({ board, orgName }: { board: Board; orgName: string }) {
           <Link className="pe-link" to={`/events/${e.id}/board`}>
             Event board
           </Link>
-          {registration.data?.participant && (
+          {registration.data?.can_see_participants && (
             <Link className="pe-link" to={`/events/${e.id}/participants`}>
               Event participants
             </Link>

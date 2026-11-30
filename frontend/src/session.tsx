@@ -17,6 +17,8 @@ interface SessionState {
   restoring: boolean;
   signIn: (s: api.Session) => void;
   signOut: () => Promise<void>;
+  /* After C5's Save theme: every page takes the new theme at once. */
+  themeSaved: (theme: api.Theme) => void;
 }
 
 const Context = createContext<SessionState | null>(null);
@@ -47,6 +49,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  /* The organization's theme (C5) colors every page at its address. */
+  const theme = address?.kind === "organization" ? address.organization.theme : undefined;
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme ?? "sunbeam";
+  }, [theme]);
+  const themeSaved = useCallback(
+    (t: api.Theme) =>
+      setAddress((a) => (a?.kind === "organization" ? { ...a, organization: { ...a.organization, theme: t } } : a)),
+    [],
+  );
+
   /* Renew a minute before the access token runs out. */
   useEffect(() => {
     if (!session) return;
@@ -67,7 +80,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Context.Provider value={{ address, addressError, session, restoring, signIn, signOut }}>
+    <Context.Provider value={{ address, addressError, session, restoring, signIn, signOut, themeSaved }}>
       {children}
     </Context.Provider>
   );

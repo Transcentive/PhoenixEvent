@@ -41,6 +41,8 @@ type Organization struct {
 	ID   string `json:"-"`
 	Name string `json:"name"`
 	Slug string `json:"slug"`
+	// Theme: sunbeam, moonshadow or greystone (C5).
+	Theme string `json:"theme"`
 }
 
 type Account struct {
@@ -99,8 +101,8 @@ func NewService(db *pgxpool.Pool, mail email.Sender, site config.Site, tokens *t
 // OrganizationBySlug finds the organization at an address.
 func (s *Service) OrganizationBySlug(ctx context.Context, slug string) (*Organization, error) {
 	o := &Organization{}
-	err := s.db.QueryRow(ctx, `SELECT id, name, slug FROM organizations WHERE slug = $1`, slug).
-		Scan(&o.ID, &o.Name, &o.Slug)
+	err := s.db.QueryRow(ctx, `SELECT id, name, slug, theme FROM organizations WHERE slug = $1`, slug).
+		Scan(&o.ID, &o.Name, &o.Slug, &o.Theme)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -120,7 +122,7 @@ func (s *Service) MatchOrganizations(ctx context.Context, typed string) ([]Organ
 	}
 	pattern := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(typed) + "%"
 	rows, err := s.db.Query(ctx, `
-		SELECT id, name, slug FROM organizations
+		SELECT id, name, slug, theme FROM organizations
 		WHERE name ILIKE $1 OR slug ILIKE $1
 		ORDER BY lower(name), slug
 		LIMIT $2`, pattern, MatchLimit)
@@ -150,7 +152,7 @@ func (s *Service) CreateOrganization(ctx context.Context, name, slug, adminEmail
 	}
 	defer tx.Rollback(ctx)
 
-	org := &Organization{Name: name, Slug: slug}
+	org := &Organization{Name: name, Slug: slug, Theme: ThemeSunbeam}
 	if err := tx.QueryRow(ctx,
 		`INSERT INTO organizations (name, slug) VALUES ($1, $2) RETURNING id`, name, slug,
 	).Scan(&org.ID); err != nil {

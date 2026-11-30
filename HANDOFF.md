@@ -294,3 +294,12 @@ is in `docs/specification/`.
   account" by the Event Administrator or Organization Administrator (4A.11);
   an invitee creates their account through Create account as anyone may.
 - 2026-11-30: list spacing fixed (a name's 220px basis stretched stacked entries); a Station Chair's station named once on Event participants. Committed with invitations.
+- 2026-11-30: he chose Themes now (feature 9), payments later. Themes built,
+  uncommitted, awaiting his test: migration 000013 (organizations.theme,
+  default sunbeam), `accounts/theme.go`, Theme page (C5,
+  `frontend/src/pages/organization/ThemePage.tsx`) linked from Organization
+  home for Organization Administrators; the theme colors every page at the
+  organization's address, signed in or not. Added themes (D7) shown disabled,
+  "later release". Theme inheritance and personal themes stay Open (section 12).
+  Dev DB backed up first (.local/backups/phoenixevent-before-000013-20261130-1252.dump).
+- 2026-11-30: ruled: Organization Administrators and Organization Leadership may open every event's Event participants list (16B.6). Built, uncommitted.

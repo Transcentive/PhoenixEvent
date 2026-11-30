@@ -496,7 +496,7 @@ describe("Removals from the event board", () => {
 });
 
 const REGISTRATION = {
-  open: true, takes_registrants: true, approval_required: true, participant: false, seat_holder: false,
+  open: true, takes_registrants: true, approval_required: true, participant: false, can_see_participants: false, seat_holder: false,
   registration: null, attempts_left: 3, can_register: true, can_cancel: false, every_station_full: false,
   can_decide: false, pending: 0,
 };

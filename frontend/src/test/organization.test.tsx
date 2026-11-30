@@ -137,3 +137,25 @@ describe("A9 and E3", () => {
     expect(await screen.findByRole("heading", { name: "This page is outside your access" })).toBeInTheDocument();
   });
 });
+
+describe("Theme (C5)", () => {
+  it("previews the three built-in themes and saves the chosen one for every page", async () => {
+    let sent: unknown = null;
+    signedInAt(
+      "/theme",
+      administrator,
+      http.put("/api/v1/theme", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ theme: "greystone" });
+      }),
+    );
+    const radio = await screen.findByRole("radio", { name: "Greystone, neutral" });
+    expect(screen.getByRole("radio", { name: "Sunbeam, light" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Add theme" })).toBeDisabled();
+    await userEvent.click(radio);
+    await userEvent.click(screen.getByRole("button", { name: "Save theme" }));
+    expect(await screen.findByText(/The theme is saved/)).toBeInTheDocument();
+    expect(sent).toEqual({ theme: "greystone" });
+    expect(document.documentElement.dataset.theme).toBe("greystone");
+  });
+});

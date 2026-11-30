@@ -41,15 +41,18 @@ type RegistrationEntry struct {
 type RegistrationState struct {
 	// Open: the board is formed. TakesRegistrants: O3's choice of who
 	// participates includes registrants.
-	Open             bool               `json:"open"`
-	TakesRegistrants bool               `json:"takes_registrants"`
-	ApprovalRequired bool               `json:"approval_required"`
-	Participant      bool               `json:"participant"`
-	SeatHolder       bool               `json:"seat_holder"`
-	Registration     *RegistrationEntry `json:"registration"`
-	AttemptsLeft     int                `json:"attempts_left"`
-	CanRegister      bool               `json:"can_register"`
-	CanCancel        bool               `json:"can_cancel"`
+	Open             bool `json:"open"`
+	TakesRegistrants bool `json:"takes_registrants"`
+	ApprovalRequired bool `json:"approval_required"`
+	Participant      bool `json:"participant"`
+	// CanSeeParticipants: the event's participants, Organization
+	// Administrators and Organization Leadership (16B.6).
+	CanSeeParticipants bool               `json:"can_see_participants"`
+	SeatHolder         bool               `json:"seat_holder"`
+	Registration       *RegistrationEntry `json:"registration"`
+	AttemptsLeft       int                `json:"attempts_left"`
+	CanRegister        bool               `json:"can_register"`
+	CanCancel          bool               `json:"can_cancel"`
 	// EveryStationFull: the event has stations and none has an open spot.
 	EveryStationFull bool `json:"every_station_full"`
 	// CanDecide: the person approves or declines registrations (S4).
@@ -96,6 +99,9 @@ func (s *Service) registrationState(ctx context.Context, db execQuerier, org *Or
 	st.TakesRegistrants = pol.Participation != "subscribers"
 	st.ApprovalRequired = pol.ApproveRegistrations
 	if st.Participant, err = isParticipant(ctx, db, eventID, actorID); err != nil {
+		return nil, err
+	}
+	if st.CanSeeParticipants, err = s.maySeeParticipants(ctx, db, org, eventID, actorID); err != nil {
 		return nil, err
 	}
 	if st.SeatHolder, err = seatHolder(ctx, db, eventID, actorID); err != nil {
@@ -429,6 +435,20 @@ func (s *Service) MyRegistrations(ctx context.Context, org *Organization, actorI
 	return out, nil
 }
 
+// maySeeParticipants: every participant of the event (owner's ruling of
+// November 28, 2026), and Organization Administrators and Organization
+// Leadership (November 30, 2026), 16B.6.
+func (s *Service) maySeeParticipants(ctx context.Context, db execQuerier, org *Organization, eventID, actorID string) (bool, error) {
+	if ok, err := isParticipant(ctx, db, eventID, actorID); err != nil || ok {
+		return ok, err
+	}
+	roles, err := s.RolesOf(ctx, org, actorID)
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(roles, RoleAdministrator) || slices.Contains(roles, RoleLeadership), nil
+}
+
 // Participant is one person on the Event participants list.
 type Participant struct {
 	ID       string   `json:"id"`
@@ -452,7 +472,7 @@ func (s *Service) EventParticipants(ctx context.Context, org *Organization, acto
 	if err != nil {
 		return nil, err
 	}
-	if ok, err := isParticipant(ctx, s.db, e.ID, actorID); err != nil || !ok {
+	if ok, err := s.maySeeParticipants(ctx, s.db, org, e.ID, actorID); err != nil || !ok {
 		return nil, orForbidden(err)
 	}
 	byID := map[string]*Participant{}

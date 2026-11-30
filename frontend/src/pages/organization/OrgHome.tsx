@@ -42,6 +42,11 @@ export default function OrgHome() {
               Policies
             </Link>
           )}
+          {administrator && (
+            <Link className="pe-link" to="/theme">
+              Theme
+            </Link>
+          )}
         </nav>
       </div>
       <section className="pe-stack">

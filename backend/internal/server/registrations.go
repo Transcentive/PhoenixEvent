@@ -133,3 +133,20 @@ func (h *handlers) acceptInvitation(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, inv)
 }
+
+// setTheme is C5, Theme (feature 9).
+func (h *handlers) setTheme(c *gin.Context) {
+	var body struct {
+		Theme string `json:"theme"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		abort(c, http.StatusBadRequest, "bad_request", "The form did not arrive. Try again.")
+		return
+	}
+	org := organization(c)
+	err := h.accounts.SetTheme(c.Request.Context(), org, account(c).ID, body.Theme)
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"theme": org.Theme})
+}

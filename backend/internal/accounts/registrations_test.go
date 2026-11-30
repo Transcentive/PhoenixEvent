@@ -57,6 +57,16 @@ func TestRegistration(t *testing.T) {
 	if _, err := s.EventParticipants(ctx, org, sam.ID, e.ID); !errors.Is(err, ErrForbidden) {
 		t.Errorf("a waiting applicant opened the participants list: %v", err)
 	}
+	// Organization Administrators and Organization Leadership open it too
+	// (owner's ruling of November 30, 2026).
+	for _, who := range []string{admin, lead.ID} {
+		if _, err := s.EventParticipants(ctx, org, who, e.ID); err != nil {
+			t.Errorf("officer refused the participants list: %v", err)
+		}
+		if st, _ := s.Registration(ctx, org, who, e.ID); !st.CanSeeParticipants {
+			t.Errorf("officer not offered the participants list")
+		}
+	}
 	q, err := s.ApprovalQueue(ctx, org, lee.ID, e.ID)
 	if err != nil || len(q.Waiting) != 1 {
 		t.Fatalf("queue: %+v %v", q, err)
