@@ -542,3 +542,40 @@ export const getMyRegistrations = (accessToken: string) =>
 
 export const getParticipants = (accessToken: string, id: string) =>
   call<Participants>("GET", `${eventPath(id)}/participants`, undefined, accessToken);
+
+/* Invitations (4A.11; D6, Invite member). */
+export type InvitationKind = "join_event" | "account";
+
+export interface InviteOptions {
+  events: { id: string; name: string }[];
+  can_invite_account: boolean;
+  members: { id: string; name: string }[];
+}
+
+export interface NewInvitation {
+  kind: InvitationKind;
+  event: string;
+  person: string;
+  email: string;
+}
+
+export interface Invitation {
+  kind: InvitationKind;
+  event_id: string | null;
+  event_name: string | null;
+  sender: string;
+  email: string;
+  state: "open" | "accepted" | "expired";
+}
+
+export const getInviteOptions = (accessToken: string) =>
+  call<InviteOptions>("GET", "/invitations/options", undefined, accessToken);
+
+export const sendInvitation = (accessToken: string, inv: NewInvitation) =>
+  call<object>("POST", "/invitations", inv, accessToken);
+
+export const getInvitation = (raw: string) =>
+  call<Invitation>("GET", `/invitation?token=${encodeURIComponent(raw)}`);
+
+export const acceptInvitation = (accessToken: string, raw: string) =>
+  call<Invitation>("POST", "/invitation/accept", { token: raw }, accessToken);

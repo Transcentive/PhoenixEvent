@@ -277,3 +277,20 @@ is in `docs/specification/`.
   approval; the "station members" visibility level (8B.4) still shows to
   nobody.
 - 2026-11-30: stations and Register for event committed and pushed (e15c1bf), awaiting his test.
+- 2026-11-30: changing the event-level approval checkbox later overrides every station's setting (5B.7).
+- 2026-11-30: a new station starts out matching the event-level approval checkbox (5B.7).
+- 2026-11-30: invitations built (D6, 4A.11), uncommitted, awaiting his test.
+  Migration 000012 (invitations); `accounts/invitations.go`; Invite member
+  dialog (`frontend/src/pages/event/Invite.tsx`) on the Event page, Members
+  (O2) and a person's profile (A9), shown only to those who may send; the
+  invitation page at /invitation?token=, open without signing in. Join an
+  event (to the sender's events; any event for Organization Leadership and
+  Administrators; before registration opens only seat holders) or set up an
+  account (to an email with no account here). Accepting registers at once if
+  registration is open, otherwise when the board is formed; the registration
+  follows the approval policy. Link works until accepted, 7 days. Dev DB backed
+  up first (.local/backups/phoenixevent-before-000012-20261130-1104.dump).
+  Not built (Open, not blocking): "Set up a requested organization member
+  account" by the Event Administrator or Organization Administrator (4A.11);
+  an invitee creates their account through Create account as anyone may.
+- 2026-11-30: list spacing fixed (a name's 220px basis stretched stacked entries); a Station Chair's station named once on Event participants. Committed with invitations.

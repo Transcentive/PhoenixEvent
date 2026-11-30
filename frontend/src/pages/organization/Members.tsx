@@ -1,3 +1,4 @@
+import { InviteButton } from "@/pages/event/Invite";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -31,7 +32,10 @@ export default function Members() {
           Back to {orgName}
         </Link>
       </div>
-      <h1 className="pe-page-title">Members</h1>
+      <div className="pe-title-line">
+        <h1 className="pe-page-title">Members</h1>
+        <InviteButton />
+      </div>
       <p className="pe-lead">A role gives permissions inside this organization only. Payments are kept separately from roles.</p>
       {members.isError && <Alert>The members did not load. Reload the page to try again.</Alert>}
       {members.data?.length === 0 && (

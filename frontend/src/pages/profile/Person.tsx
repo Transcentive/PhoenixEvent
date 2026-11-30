@@ -1,3 +1,4 @@
+import { InviteButton } from "@/pages/event/Invite";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { ChangeRoles, useIsAdministrator } from "@/pages/organization/roles";
 
 /*
   A9, Profile, shared view (spec 8B.4): what the person shares with the
-  viewer. The Invite member button comes with invitations (v1.04). An
+  viewer. Invite member shows to someone who may send an invitation (4A.11). An
   Organization Administrator also sees Change roles (v1.07).
 */
 export default function Person() {
@@ -53,11 +54,14 @@ export default function Person() {
         <>
           <div className="pe-title-line">
             <h1 className="pe-page-title">{p.name}</h1>
-            {administrator && (
-              <button className="pe-btn pe-btn--secondary" type="button" onClick={() => setChanging(true)}>
-                Change roles
-              </button>
-            )}
+            <div className="pe-actions">
+              <InviteButton person={p.id} />
+              {administrator && (
+                <button className="pe-btn pe-btn--secondary" type="button" onClick={() => setChanging(true)}>
+                  Change roles
+                </button>
+              )}
+            </div>
           </div>
           <section className="pe-card pe-stack">
             {items

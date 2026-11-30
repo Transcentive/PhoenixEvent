@@ -71,7 +71,7 @@ describe("A8, the profile and its visibility", () => {
 });
 
 describe("A9, another person's profile", () => {
-  it("shows only what is shared, with no Invite member yet", async () => {
+  it("shows only what is shared, and no Invite member to someone who may not invite", async () => {
     signedInAt(
       "/people/b",
       http.get("/api/v1/profile", () => HttpResponse.json(DANA)),

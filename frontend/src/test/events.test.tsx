@@ -760,3 +760,50 @@ describe("Register for event", () => {
     expect(screen.getByRole("button", { name: "Cancel registration" })).toBeInTheDocument();
   });
 });
+
+describe("Invitations (D6)", () => {
+  it("invites someone not listed, by email, to join an event", async () => {
+    let sent: unknown = null;
+    signedInAt(
+      "/members",
+      profile,
+      http.get("/api/v1/members", () => HttpResponse.json({ members: [] })),
+      http.get("/api/v1/invitations/options", () =>
+        HttpResponse.json({ events: [{ id: "e1", name: "Halloween Bash" }], can_invite_account: true, members: [{ id: "p3", name: "Sam Ortiz" }] }),
+      ),
+      http.post("/api/v1/invitations", async ({ request }) => {
+        sent = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Invite member" }));
+    const dialog = screen.getByRole("dialog", { name: "Invite member" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("Person"), "email");
+    await userEvent.type(within(dialog).getByLabelText("Email address"), "kim@example.org");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+    expect(await within(dialog).findByText(/The invitation is on its way/)).toBeInTheDocument();
+    expect(sent).toEqual({ kind: "join_event", event: "e1", person: "", email: "kim@example.org" });
+  });
+
+  it("accepts an invitation from its link", async () => {
+    let accepted = false;
+    signedInAt(
+      "/invitation?token=abc",
+      profile,
+      http.get("/api/v1/invitation", () =>
+        HttpResponse.json(
+          accepted
+            ? { kind: "join_event", event_id: "e1", event_name: "Halloween Bash", sender: "Dana Reyes", email: "sam@example.org", state: "accepted" }
+            : { kind: "join_event", event_id: "e1", event_name: "Halloween Bash", sender: "Dana Reyes", email: "sam@example.org", state: "open" },
+        ),
+      ),
+      http.post("/api/v1/invitation/accept", () => {
+        accepted = true;
+        return HttpResponse.json({ kind: "join_event", event_id: "e1", event_name: "Halloween Bash", sender: "Dana Reyes", email: "sam@example.org", state: "accepted" });
+      }),
+    );
+    expect(await screen.findByText("Dana Reyes invites you to join Halloween Bash.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
+    expect(await screen.findByText(/You accepted/)).toBeInTheDocument();
+  });
+});

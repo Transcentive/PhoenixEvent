@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, getBoard, getEventStations, getRegistration, type Board } from "@/api/client";
 import { RegistrationPanel } from "./Registration";
+import { InviteButton } from "./Invite";
 import { StationCard } from "./Stations";
 import { useSession } from "@/session";
 import SignedInShell from "@/pages/SignedInShell";
@@ -98,6 +99,9 @@ function EventView({ board, orgName }: { board: Board; orgName: string }) {
             </Link>
           )}
         </nav>
+        <div className="pe-actions">
+          <InviteButton event={e.id} />
+        </div>
       </div>
       <div className="pe-board-grid pe-event-page__grid">
         <StationsSection eventId={e.id} eventName={e.name} />

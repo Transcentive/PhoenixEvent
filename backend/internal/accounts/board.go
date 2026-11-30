@@ -312,6 +312,10 @@ func (s *Service) Appoint(ctx context.Context, org *Organization, actorID, event
 	}); err != nil {
 		return err
 	}
+	// Forming the board opens registration: accepted invitations register (4A.11).
+	if err := s.registerAccepted(ctx, tx, org, eventID); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
@@ -353,6 +357,9 @@ func (s *Service) RecordChair(ctx context.Context, org *Organization, actorID, e
 		return FieldErrors{{"person", "Choose a board member."}}
 	}
 	if err := audit(ctx, tx, org.ID, actorID, "board.chair_recorded", map[string]any{"event": eventID, "person": personID}); err != nil {
+		return err
+	}
+	if err := s.registerAccepted(ctx, tx, org, eventID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

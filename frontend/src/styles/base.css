@@ -411,6 +411,12 @@ body {
   min-width: 0;
 }
 
+/* Inside the stacked name block, the name takes its own height only; its
+   220px basis is for a name sitting in line with buttons. */
+.pe-list__who .pe-list__name {
+  flex: none;
+}
+
 .pe-list__email {
   color: var(--ink-muted);
   font: 400 14px/20px var(--font-sans);

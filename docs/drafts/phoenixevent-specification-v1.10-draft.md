@@ -665,6 +665,10 @@ The owner ruled on November 29, 2026, replacing every earlier statement on wheth
 1. **Each station is joined in one of two ways:** at once, or with approval, as 5B.1 describes.
 2. **A checkbox at the event level.** When it is selected, the approval checkbox of every station of the event is selected. The Event Chair, a Board Member, the Event Administrator or a participant with the permission may then deselect any station that will not require approval.
 3. **The reverse also holds.** When the event-level checkbox is not selected, a person with the permission may select any station that will need approval.
+4. **Changing the event-level checkbox later overrides the stations.** Selecting or deselecting it sets every station's approval checkbox to match, including stations already set one by one. The owner ruled this on November 30, 2026.
+5. **A new station starts out matching the event-level checkbox.** The owner ruled this on November 30, 2026.
+
+**Reading (Proposed).** The event-level checkbox governs sign-up for stations only. Approval of registration for the event stays with O3, Policies (4A.11). Joining a station with approval stays in a later release (16B.2, feature 11).
 
 Example: the Halloween Bash board selects the event-level checkbox. Face Painting, Cake Walk and Bake Sale each require approval. The board deselects Cake Walk, and a person who signs up for Cake Walk takes an open spot at once.
 
@@ -676,8 +680,6 @@ Example: the Halloween Bash board selects the event-level checkbox. Face Paintin
 
 **Open decisions.**
 
-- **Changing the event-level checkbox later.** Whether it overrides the stations already set one by one.
-- **A station created later.** Whether it starts as the event-level checkbox is set.
 - **Changing the way while requests wait.** What happens to waiting requests when a station changes from "join with approval" to "join at once".
 
 ### 5B.8 A participant signs up for a station

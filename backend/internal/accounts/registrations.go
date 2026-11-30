@@ -490,7 +490,7 @@ func (s *Service) EventParticipants(ctx context.Context, org *Organization, acto
 		case "station":
 			p.Stations = append(p.Stations, x.station)
 		case "station_chair":
-			p.Stations = append(p.Stations, x.station)
+			// Named once, in the role: "Station Chair, The Turkey Dunk".
 			p.Roles = append(p.Roles, "Station Chair, "+x.station)
 		default:
 			p.Roles = append(p.Roles, positionLabels[x.kind])

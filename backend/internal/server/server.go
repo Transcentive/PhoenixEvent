@@ -64,6 +64,8 @@ func New(d Deps) *gin.Engine {
 		auth.POST("/refresh", h.refresh)
 		auth.POST("/logout", h.logout)
 
+		org.GET("/invitation", h.getInvitation)
+
 		signedIn := org.Group("", h.requireSession)
 		signedIn.GET("/me", h.me)
 		signedIn.GET("/profile", h.profile)
@@ -88,6 +90,9 @@ func New(d Deps) *gin.Engine {
 		signedIn.POST("/events/:id/board/deputy", h.recordDeputy)
 		signedIn.POST("/events/:id/board/replace-chair", h.replaceChair)
 		signedIn.DELETE("/events/:id/board/:person", h.removeFromBoard)
+		signedIn.GET("/invitations/options", h.invitationOptions)
+		signedIn.POST("/invitations", h.sendInvitation)
+		signedIn.POST("/invitation/accept", h.acceptInvitation)
 		signedIn.GET("/my-registrations", h.myRegistrations)
 		signedIn.GET("/events/:id/registration", h.registration)
 		signedIn.POST("/events/:id/registration", h.registerForEvent)
