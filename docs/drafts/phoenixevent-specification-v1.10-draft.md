@@ -193,7 +193,7 @@ Decided by the owner on October 8, 2026.
 
 - **When PhoenixEvent goes live:** both forms. An organization's address is a subdomain of PhoenixEvent's site address, such as `lincolnpta.phoenixevent.com`. An organization may also use an address it owns, such as `events.lincolnpta.org`.
 - **During testing:** the subdomain form under the owner's site tomsherlock.space, such as `lincolnpta.phoenixevent.tomsherlock.space`. Testing uses the same form as the live subdomain, so the way the application reads the organization from the address is the same in both.
-- **Certificates during testing:** one Let's Encrypt certificate for each test organization's address, issued the same way as The Mighty Queue's certificate.
+- **Addresses and certificates during testing (Confirmed).** The owner ruled on December 1, 2026: one wildcard DNS record, `*.phoenixevent.tomsherlock.space`, and one wildcard Let's Encrypt certificate cover every organization's address, so a new organization needs no DNS record, certificate or server change. The site address `phoenixevent.tomsherlock.space` has its own record and is on the same certificate. certbot issues and renews the certificate by DNS check, through a DigitalOcean API token kept on the droplet. This replaces one certificate for each test organization's address. An address an organization owns, such as `events.lincolnpta.org`, still needs its own record and certificate, when that feature is built.
 
 Example: Lincoln Elementary PTA is tested at `lincolnpta.phoenixevent.tomsherlock.space`. When PhoenixEvent goes live, it is at `lincolnpta.phoenixevent.com`, and it may also be at `events.lincolnpta.org`.
 
@@ -1589,7 +1589,7 @@ A review on October 9, 2026 of the first-release features against the open lists
 ### 16B.5 Setup tasks for the owner before Phase 1
 
 - **Access to the repository.** Give the Claude Code session that builds Phase 1 write access to https://github.com/Transcentive/PhoenixEvent.
-- **DNS.** Add the address `phoenixevent.tomsherlock.space` and one address for each test organization, such as `lincolnpta.phoenixevent.tomsherlock.space`, pointing to the existing droplet.
+- **DNS.** Add `phoenixevent.tomsherlock.space` and the wildcard `*.phoenixevent.tomsherlock.space`, both pointing to the existing droplet (4A.5).
 - **Email.** A sending address and SMTP account through Rackspace for PhoenixEvent's confirmation, reset and invitation emails. How it is set up: 8C.
 - **Copy CLAUDE.md into the repository** when Phase 1 creates its structure, so the wording rule in `claude/CLAUDE.md` governs the code and its comments.
 

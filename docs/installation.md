@@ -26,9 +26,10 @@ here installs a package or changes what is already running.
 
 ### 1. DNS (the owner, at DigitalOcean)
 
-Add an A record pointing to the droplet for `phoenixevent.tomsherlock.space`
-and for each test organization's address, such as
-`lincolnpta.phoenixevent.tomsherlock.space` (specification 16B.5).
+Two A records on `tomsherlock.space`, both pointing to the droplet
+(specification 4A.5, ruled December 1, 2026): `phoenixevent` and the wildcard
+`*.phoenixevent`. The wildcard covers every organization's address, so a new
+organization needs no record.
 
 ### 2. Provision the droplet (once)
 
@@ -61,22 +62,40 @@ the droplet, ships the build, restarts the service, installs the nginx
 snippets, and finishes only when the health check on the droplet answers `ok`
 with the build it just shipped.
 
-## An nginx site and certificate for each address
+## The wildcard certificate and the nginx site (once)
 
-After the first deploy, so the snippets exist. On the droplet, once per address:
+After the first deploy, so the snippets exist.
 
-```sh
-ADDRESS=lincolnpta.phoenixevent.tomsherlock.space
-cp phoenixevent.conf /etc/nginx/sites-available/$ADDRESS.conf     # from deploy/nginx/
-sed -i "s/PHOENIXEVENT_ADDRESS/$ADDRESS/g" /etc/nginx/sites-available/$ADDRESS.conf
-ln -sf /etc/nginx/sites-available/$ADDRESS.conf /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-certbot --nginx -d $ADDRESS
-```
+1. **A DigitalOcean API token (the owner).** In DigitalOcean, API, Generate
+   New Token, with write access limited to Domains if offered. The owner puts
+   it on the droplet himself, never in a conversation or the repository:
 
-certbot adds the HTTPS listener, the certificate and the redirect from plain
-HTTP to the site file. Each address gets its own certificate (specification
-4A.5).
+   ```sh
+   read -s T && ssh droplet "umask 077; printf 'dns_digitalocean_token = %s\n' '$T' > /root/.secrets/certbot-digitalocean.ini" && unset T
+   ```
+
+   (`/root/.secrets` is created first, mode 700.)
+
+2. **The plugin and the certificate.** On the droplet:
+
+   ```sh
+   apt-get install -y python3-certbot-dns-digitalocean
+   certbot certonly --dns-digitalocean \
+     --dns-digitalocean-credentials /root/.secrets/certbot-digitalocean.ini \
+     --dns-digitalocean-propagation-seconds 60 \
+     --cert-name phoenixevent.tomsherlock.space \
+     -d phoenixevent.tomsherlock.space -d '*.phoenixevent.tomsherlock.space'
+   ```
+
+   certbot renews it on its own, by the same DNS check.
+
+3. **The nginx site,** from `deploy/nginx/phoenixevent.conf`:
+
+   ```sh
+   cp phoenixevent.conf /etc/nginx/sites-available/phoenixevent.tomsherlock.space.conf
+   ln -sf /etc/nginx/sites-available/phoenixevent.tomsherlock.space.conf /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   ```
 
 ## Checking it
 
