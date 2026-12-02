@@ -67,6 +67,11 @@ type StationDetail struct {
 	CanAssign bool `json:"can_assign"`
 	CanJoin   bool `json:"can_join"`
 	CanLeave  bool `json:"can_leave"`
+	// Joining with approval (screens 7, 8, 9).
+	CanRequest bool            `json:"can_request"`
+	MyRequest  *StationRequest `json:"my_request"`
+	CanDecide  bool            `json:"can_decide"`
+	Waiting    int             `json:"waiting"`
 	// AssignCandidates: participants of the event not in this station (D3).
 	AssignCandidates []Candidate `json:"assign_candidates"`
 	// ChairCandidates: members of the organization who may be appointed
@@ -81,6 +86,9 @@ type NewStation struct {
 	Description string `json:"description"`
 	Capacity    string `json:"capacity"`
 	Chair       string `json:"chair"`
+	// Approval: the station's approval checkbox (5B.7). Left out, a new
+	// station matches the event-level checkbox and an edit keeps it.
+	Approval *bool `json:"approval"`
 }
 
 var errStationFull = FieldErrors{{"person", "Every spot in this station is taken."}}
@@ -237,6 +245,17 @@ func (s *Service) GetStation(ctx context.Context, org *Organization, actorID, ev
 		return nil, err
 	}
 	d.CanJoin = d.Participant && !st.YouAreIn && st.Status == "open" && st.JoinMode == "at_once"
+	if d.MyRequest, err = s.MyStationRequest(ctx, org, actorID, st.ID); err != nil {
+		return nil, err
+	}
+	pending := d.MyRequest != nil && d.MyRequest.Status == ReqPending
+	d.CanRequest = d.Participant && !st.YouAreIn && !pending && st.Status == "open" && st.JoinMode == JoinWithApproval
+	d.CanDecide = st.ChairID != nil && *st.ChairID == actorID
+	if d.CanDecide {
+		if err := s.db.QueryRow(ctx, `SELECT count(*) FROM station_requests WHERE station_id = $1 AND status = 'pending'`, st.ID).Scan(&d.Waiting); err != nil {
+			return nil, err
+		}
+	}
 	// A Station Chair resigns the seat before leaving the station (5D.3).
 	d.CanLeave = st.YouAreIn && (st.ChairID == nil || *st.ChairID != actorID)
 	if d.CanAssign {
@@ -328,10 +347,23 @@ func (s *Service) CreateStation(ctx context.Context, org *Organization, actorID,
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
+	// A new station starts out matching the event-level checkbox (5B.7).
+	ea, err := stationApproval(ctx, tx, org, e.ID)
+	if err != nil {
+		return nil, err
+	}
+	approval := ea.Approval
+	if in.Approval != nil {
+		approval = *in.Approval
+	}
+	mode := JoinAtOnce
+	if approval {
+		mode = JoinWithApproval
+	}
 	var id string
 	err = tx.QueryRow(ctx, `
-		INSERT INTO stations (organization_id, event_id, name, description, capacity, chair_account_id, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, org.ID, e.ID, name, description, capacity, chair, actorID).Scan(&id)
+		INSERT INTO stations (organization_id, event_id, name, description, capacity, chair_account_id, created_by, join_mode)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, org.ID, e.ID, name, description, capacity, chair, actorID, mode).Scan(&id)
 	if constraintName(err) == "stations_name" {
 		return nil, FieldErrors{{"name", e.Name + " already has a station with this name."}}
 	}
@@ -395,6 +427,15 @@ func (s *Service) UpdateStation(ctx context.Context, org *Organization, actorID,
 		return nil, FieldErrors{{"capacity", fmt.Sprintf("%d %s in %s. Remove %d %s before lowering to %d spots.", taken, people, oldName, leave, who, capacity)}}
 	}
 	_, err = tx.Exec(ctx, `UPDATE stations SET name = $1, description = $2, capacity = $3 WHERE id::text = $4`, name, description, capacity, stationID)
+	if err == nil && in.Approval != nil {
+		mode := JoinAtOnce
+		if *in.Approval {
+			mode = JoinWithApproval
+		}
+		// Waiting requests stay as they are when a station changes to
+		// joining at once; the Station Chair still decides them (5B.7, Open).
+		_, err = tx.Exec(ctx, `UPDATE stations SET join_mode = $1 WHERE id::text = $2`, mode, stationID)
+	}
 	if constraintName(err) == "stations_name" {
 		return nil, FieldErrors{{"name", "This event already has a station with this name."}}
 	}
@@ -491,6 +532,15 @@ func (s *Service) AddToStation(ctx context.Context, org *Organization, actorID, 
 	} else if chair == nil {
 		// A station with no Station Chair cannot be joined directly (5B.1).
 		return FieldErrors{{"person", "This station is closed until it has a Station Chair."}}
+	}
+	if self {
+		var mode string
+		if err := tx.QueryRow(ctx, `SELECT join_mode FROM stations WHERE id::text = $1`, stationID).Scan(&mode); err != nil {
+			return err
+		}
+		if mode == JoinWithApproval {
+			return FieldErrors{{"person", "This station asks for approval. Use Request to join."}}
+		}
 	}
 	ok, err := isParticipant(ctx, tx, eventID, personID)
 	if err != nil {

@@ -4,6 +4,7 @@ import { ApiError, getBoard, getEventStations, getRegistration, type Board } fro
 import { RegistrationPanel } from "./Registration";
 import { InviteButton } from "./Invite";
 import { StationCard } from "./Stations";
+import { StationApprovalCard } from "./StationRequests";
 import { useSession } from "@/session";
 import SignedInShell from "@/pages/SignedInShell";
 import { Alert } from "@/pages/account/parts";
@@ -135,6 +136,7 @@ function StationsSection({ eventId, eventName }: { eventId: string; eventName: s
         )}
       </div>
       {stations.isError && <Alert>The stations did not load. Reload the page to try again.</Alert>}
+      <StationApprovalCard eventId={eventId} />
       {stations.data?.participant && (
         <p className="pe-text">
           You are in {mine} {mine === 1 ? "station" : "stations"}. You may join every station that has an open spot.

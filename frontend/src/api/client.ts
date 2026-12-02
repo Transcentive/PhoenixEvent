@@ -434,6 +434,10 @@ export interface StationDetail {
   can_assign: boolean;
   can_join: boolean;
   can_leave: boolean;
+  can_request: boolean;
+  my_request: StationRequest | null;
+  can_decide: boolean;
+  waiting: number;
   assign_candidates: { id: string; name: string }[] | null;
   chair_candidates: { id: string; name: string }[] | null;
 }
@@ -443,6 +447,7 @@ export interface NewStation {
   description: string;
   capacity: string;
   chair: string;
+  approval?: boolean;
 }
 
 const stationsPath = (id: string) => `/events/${encodeURIComponent(id)}/stations`;
@@ -587,3 +592,51 @@ export const acceptInvitation = (accessToken: string, raw: string) =>
 /* C5, Theme (feature 9). */
 export const setTheme = (accessToken: string, theme: Theme) =>
   call<{ theme: Theme }>("PUT", "/theme", { theme }, accessToken);
+
+/* Joining a station with approval (feature 11; screens 7, 8, 9). */
+export type RequestStatus = "pending" | "approved" | "declined" | "lapsed" | "withdrawn";
+
+export interface StationRequest {
+  id: string;
+  person_id: string;
+  name: string;
+  status: RequestStatus;
+  reason: string | null;
+  sent_at: string;
+  expires_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  other_stations: number;
+  declined_before: number;
+}
+
+export interface StationRequests {
+  event: EventSummary;
+  station: Station;
+  waiting: StationRequest[];
+  decided: StationRequest[];
+}
+
+export interface StationApproval {
+  approval: boolean;
+  lapse_days: number;
+  can_edit: boolean;
+}
+
+export const getStationApproval = (accessToken: string, id: string) =>
+  call<StationApproval>("GET", `/events/${encodeURIComponent(id)}/station-approval`, undefined, accessToken);
+
+export const setStationApproval = (accessToken: string, id: string, approval: boolean, lapseDays: string) =>
+  call<StationApproval>("PUT", `/events/${encodeURIComponent(id)}/station-approval`, { approval, lapse_days: lapseDays }, accessToken);
+
+export const requestToJoin = (accessToken: string, id: string, station: string) =>
+  call<StationDetail>("POST", `${stationPath(id, station)}/requests`, undefined, accessToken);
+
+export const withdrawRequest = (accessToken: string, id: string, station: string) =>
+  call<StationDetail>("DELETE", `${stationPath(id, station)}/requests`, undefined, accessToken);
+
+export const getStationRequests = (accessToken: string, id: string, station: string) =>
+  call<StationRequests>("GET", `${stationPath(id, station)}/requests`, undefined, accessToken);
+
+export const decideStationRequest = (accessToken: string, id: string, station: string, request: string, approve: boolean, reason: string) =>
+  call<StationRequests>("POST", `${stationPath(id, station)}/requests/${encodeURIComponent(request)}/decision`, { approve, reason }, accessToken);

@@ -331,3 +331,12 @@ is in `docs/specification/`.
   owner's own Terminal.
 - 2026-12-02: email live. Mailbox phoenix@tomsherlock.space through secure.emailsrvr.com:587; password set by him on the droplet; test reset email reached his inbox. Ramruva's address corrected to ramruva.kshatriya@gmail.com on the droplet and the Mac (both backed up first).
 - 2026-12-02: on his word, the SPF TXT record for tomsherlock.space changed from `v=spf1 include:_spf.tomsherlock.space ~all` (the include did not exist) to `v=spf1 include:emailsrvr.com ~all`, through the DigitalOcean API. Covers PhoenixEvent and The Mighty Queue.
+- 2026-12-02: Join a station with approval built (feature 11, screens 7, 8, 9),
+  uncommitted, awaiting his test. Migration 000014 (events.stations_need_approval,
+  events.signup_lapse_days default 5, station_requests);
+  `accounts/station_requests.go`; `frontend/src/pages/event/StationRequests.tsx`
+  (Requests to join, for the Station Chair; the "Joining stations" card on the
+  Event page for the event board); the request panel on the Station page; Join
+  with approval live on Create/Edit station. My choices are in spec 5B.7 as
+  Proposed. Not deployed.
+- 2026-12-02: he asked that the Station page simply show that a station requires approval: the "How joining works here" text replaced by a "Requires approval" badge for those not in the station; a member sees "You are in". Committed with feature 11; not deployed.

@@ -18,6 +18,7 @@ import OrgHome from "@/pages/organization/OrgHome";
 import PoliciesPage from "@/pages/organization/Policies";
 import CreateEventPage, { EditEventPage } from "@/pages/event/CreateEvent";
 import EventPage from "@/pages/event/EventPage";
+import { StationRequestsPage } from "@/pages/event/StationRequests";
 import ThemePage from "@/pages/organization/ThemePage";
 import { InvitationPage } from "@/pages/event/Invite";
 import { ApprovalQueuePage, MyRegistrationsPage, ParticipantsPage } from "@/pages/event/Registration";
@@ -75,6 +76,7 @@ export default function App() {
       <Route path="/events/:id" element={signedIn ? <EventPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/stations/new" element={signedIn ? <CreateStationPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/stations/:station" element={signedIn ? <StationPage /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:id/stations/:station/requests" element={signedIn ? <StationRequestsPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/stations/:station/roster" element={signedIn ? <StationRosterPage /> : <Navigate to="/login" replace />} />
       <Route path="/events/:id/stations/:station/edit" element={signedIn ? <EditStationPage /> : <Navigate to="/login" replace />} />
       <Route path="/my-registrations" element={signedIn ? <MyRegistrationsPage /> : <Navigate to="/login" replace />} />

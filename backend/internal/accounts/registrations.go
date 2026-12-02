@@ -229,6 +229,12 @@ func (s *Service) CancelRegistration(ctx context.Context, org *Organization, act
 		WHERE s.id = m.station_id AND s.event_id = $1 AND m.account_id = $2`, eventID, actorID); err != nil {
 		return err
 	}
+	// Waiting requests to join its stations are withdrawn with it.
+	if _, err := tx.Exec(ctx, `
+		UPDATE station_requests r SET status = 'withdrawn', decided_at = now() FROM stations s
+		WHERE s.id = r.station_id AND s.event_id = $1 AND r.account_id = $2 AND r.status = 'pending'`, eventID, actorID); err != nil {
+		return err
+	}
 	if err := audit(ctx, tx, org.ID, actorID, "registration.cancelled", map[string]any{"event": eventID, "registration": id}); err != nil {
 		return err
 	}

@@ -665,13 +665,13 @@ describe("Stations", () => {
       }),
     );
     expect(await screen.findByRole("heading", { name: "Create station" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /Join with approval/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Join at once/ })).toBeChecked();
     await userEvent.type(screen.getByLabelText("Station name"), "Ring Toss");
     await userEvent.type(screen.getByLabelText("Capacity"), "0");
     await userEvent.selectOptions(screen.getByLabelText("Station chair"), "p3");
     await userEvent.click(screen.getByRole("button", { name: "Create station" }));
     expect(await screen.findByText("Enter 1 or more.")).toBeInTheDocument();
-    expect(sent).toEqual({ name: "Ring Toss", description: "", capacity: "0", chair: "p3" });
+    expect(sent).toEqual({ name: "Ring Toss", description: "", capacity: "0", chair: "p3", approval: false });
   });
 });
 
@@ -805,5 +805,55 @@ describe("Invitations (D6)", () => {
     expect(await screen.findByText("Dana Reyes invites you to join Halloween Bash.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
     expect(await screen.findByText(/You accepted/)).toBeInTheDocument();
+  });
+});
+
+describe("Joining a station with approval (screens 7, 8, 9)", () => {
+  const EVENT = { id: "e1", name: "Halloween Bash", date: null, location: null, description: null, board_capacity: 5, visibility: "private", board_order: "chair_first", can_edit: false, formed: true };
+  const STATION = { id: "s1", name: "Face Painting", description: null, capacity: 12, taken: 6, chair_id: "c1", chair_name: "Dana Reyes", status: "open", join_mode: "with_approval", you_are_in: false };
+  const DETAIL = { event: EVENT, station: STATION, members: [], participant: true, can_manage: false, can_assign: false, can_join: false, can_leave: false, can_request: true, my_request: null, can_decide: false, waiting: 0, assign_candidates: null, chair_candidates: null };
+
+  it("sends a request, shows it waiting, and offers Withdraw request", async () => {
+    signedInAt(
+      "/events/e1/stations/s1",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1", () => HttpResponse.json(DETAIL)),
+      http.post("/api/v1/events/e1/stations/s1/requests", () =>
+        HttpResponse.json({
+          ...DETAIL,
+          can_request: false,
+          my_request: { id: "r1", person_id: "p1", name: "Sam Ortiz", status: "pending", reason: null, sent_at: "2026-12-02T15:00:00Z", expires_at: "2026-12-07T15:00:00Z", decided_by: null, decided_at: null, other_stations: 0, declined_before: 0 },
+        }),
+      ),
+    );
+    expect(await screen.findByText("Requires approval")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Join station" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Request to join" }));
+    expect(await screen.findByText("Pending approval")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Withdraw request" })).toBeInTheDocument();
+  });
+
+  it("lets the Station Chair decline with a reason", async () => {
+    let sent: unknown = null;
+    const waiting = { id: "r1", person_id: "p3", name: "Sam Ortiz", status: "pending", reason: null, sent_at: "2026-12-02T15:00:00Z", expires_at: "2026-12-07T15:00:00Z", decided_by: null, decided_at: null, other_stations: 1, declined_before: 0 };
+    signedInAt(
+      "/events/e1/stations/s1/requests",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1/requests", () =>
+        HttpResponse.json(sent ? { event: EVENT, station: STATION, waiting: [], decided: [{ ...waiting, status: "declined", reason: "Full", decided_by: "Dana Reyes", decided_at: "2026-12-02T16:00:00Z" }] } : { event: EVENT, station: STATION, waiting: [waiting], decided: [] }),
+      ),
+      http.post("/api/v1/events/e1/stations/s1/requests/r1/decision", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ event: EVENT, station: STATION, waiting: [], decided: [{ ...waiting, status: "declined", reason: "Full", decided_by: "Dana Reyes", decided_at: "2026-12-02T16:00:00Z" }] });
+      }),
+    );
+    expect(await screen.findByText("1 request is waiting for your answer. You decide them as Station Chair.")).toBeInTheDocument();
+    expect(screen.getByText(/In 1 other station/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Decline request" }));
+    await userEvent.type(screen.getByLabelText("Reason (optional)"), "Full");
+    const form = screen.getByRole("heading", { name: "Decline request" }).closest("form")!;
+    await userEvent.click(within(form).getByRole("button", { name: "Decline request" }));
+    expect(await screen.findByText(/Declined by Dana Reyes/)).toBeInTheDocument();
+    expect(sent).toEqual({ approve: false, reason: "Full" });
   });
 });

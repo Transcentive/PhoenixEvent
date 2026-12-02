@@ -101,3 +101,66 @@ func (h *handlers) deleteStation(c *gin.Context) {
 	}
 	c.Status(http.StatusNoContent)
 }
+
+// Joining a station with approval (feature 11; screens 7, 8, 9).
+
+func (h *handlers) getStationApproval(c *gin.Context) {
+	a, err := h.accounts.GetStationApproval(c.Request.Context(), organization(c), account(c).ID, c.Param("id"))
+	if h.refused(c, err) {
+		return
+	}
+	c.JSON(http.StatusOK, a)
+}
+
+func (h *handlers) setStationApproval(c *gin.Context) {
+	var body accounts.NewStationApproval
+	if err := c.ShouldBindJSON(&body); err != nil {
+		abort(c, http.StatusBadRequest, "bad_request", "The form did not arrive. Try again.")
+		return
+	}
+	a, err := h.accounts.SetStationApproval(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), body)
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	c.JSON(http.StatusOK, a)
+}
+
+func (h *handlers) requestToJoin(c *gin.Context) {
+	err := h.accounts.RequestToJoin(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"))
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	h.station(c)
+}
+
+func (h *handlers) withdrawRequest(c *gin.Context) {
+	err := h.accounts.WithdrawRequest(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"))
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	h.station(c)
+}
+
+func (h *handlers) stationRequests(c *gin.Context) {
+	r, err := h.accounts.GetStationRequests(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"))
+	if h.refused(c, err) {
+		return
+	}
+	c.JSON(http.StatusOK, r)
+}
+
+func (h *handlers) decideRequest(c *gin.Context) {
+	var body struct {
+		Approve bool   `json:"approve"`
+		Reason  string `json:"reason"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		abort(c, http.StatusBadRequest, "bad_request", "The form did not arrive. Try again.")
+		return
+	}
+	err := h.accounts.DecideRequest(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"), c.Param("request"), body.Approve, body.Reason)
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	h.stationRequests(c)
+}

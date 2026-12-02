@@ -668,7 +668,17 @@ The owner ruled on November 29, 2026, replacing every earlier statement on wheth
 4. **Changing the event-level checkbox later overrides the stations.** Selecting or deselecting it sets every station's approval checkbox to match, including stations already set one by one. The owner ruled this on November 30, 2026.
 5. **A new station starts out matching the event-level checkbox.** The owner ruled this on November 30, 2026.
 
-**Reading (Proposed).** The event-level checkbox governs sign-up for stations only. Approval of registration for the event stays with O3, Policies (4A.11). Joining a station with approval stays in a later release (16B.2, feature 11).
+**Reading (Proposed).** The event-level checkbox governs sign-up for stations only. Approval of registration for the event stays with O3, Policies (4A.11).
+
+**Built December 2, 2026 (feature 11), with these choices (Proposed):**
+
+- **Who decides:** the Station Chair only, on screen 9, Requests to join. The Station Chair gets an email for each new request.
+- **Asking again:** allowed after a decline (5B.4), and also after a lapse or a withdrawal.
+- **A full station:** a request is refused while every spot is taken, and approving needs an open spot. Waiting lists come with feature 13.
+- **Lapsing:** a request lapses when its time passes, counted from when it was sent with the event board's setting at that moment. The person is not emailed when it lapses.
+- **Changing a station to join at once:** its waiting requests stay, and the Station Chair still decides them.
+- **Cancelling a registration** withdraws the person's waiting requests in that event.
+- **Not built:** bypassing, the waiting list, blocking, recommending suspension and messages within PhoenixEvent.
 
 Example: the Halloween Bash board selects the event-level checkbox. Face Painting, Cake Walk and Bake Sale each require approval. The board deselects Cake Walk, and a person who signs up for Cake Walk takes an open spot at once.
 
@@ -676,7 +686,7 @@ Example: the Halloween Bash board selects the event-level checkbox. Face Paintin
 
 - **S3, Create station:** the station's approval setting.
 - **S5, Station roster:** states how people join the station, with the button to change it shown to those with the permission.
-- **The event-level checkbox:** where it sits is not yet decided.
+- **The event-level checkbox (Proposed, built December 2, 2026):** a "Joining stations" card on the Event page, shown to the event board, with the checkbox and the days before a request lapses.
 
 **Open decisions.**
 
