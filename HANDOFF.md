@@ -200,7 +200,7 @@ is in `docs/specification/`.
 ## Other open items
 
 - **Logging in as Ramruva for step 3.** The owner said testing step 3 required
-  logging in as ramruva.kshatriaya; no earlier message said so. Asked where he
+  logging in as ramruva.kshatriya; no earlier message said so. Asked where he
   saw it; no answer yet. Step 3 was tested and pushed (a6b64a3) since.
 - **O8 shows roles set to Private**, for the time being, by the owner's ruling
   of November 1, 2026 (spec v1.08). Revisit after review.
@@ -329,4 +329,5 @@ is in `docs/specification/`.
   PhoenixEvent mailbox; whether to change the test-account passwords. Note:
   a `!` command in Claude Code cannot read typed input; secrets go in by the
   owner's own Terminal.
-
+- 2026-12-02: email live. Mailbox phoenix@tomsherlock.space through secure.emailsrvr.com:587; password set by him on the droplet; test reset email reached his inbox. Ramruva's address corrected to ramruva.kshatriya@gmail.com on the droplet and the Mac (both backed up first).
+- 2026-12-02: on his word, the SPF TXT record for tomsherlock.space changed from `v=spf1 include:_spf.tomsherlock.space ~all` (the include did not exist) to `v=spf1 include:emailsrvr.com ~all`, through the DigitalOcean API. Covers PhoenixEvent and The Mighty Queue.

@@ -1321,12 +1321,12 @@ The Mighty Queue sends through a Rackspace mailbox on the same droplet:
 
 ### 8C.2 PhoenixEvent's setup (Proposed)
 
-- **Its own mailbox.** A Rackspace mailbox such as `phoenixevent@tomsherlock.space`, so its emails show as coming from PhoenixEvent. The owner creates it in Rackspace.
+- **Its own mailbox (Confirmed).** The Rackspace mailbox `phoenix@tomsherlock.space`, created by the owner on December 2, 2026, so its emails show as coming from PhoenixEvent. The sender reads "PhoenixEvent <phoenix@tomsherlock.space>".
 - **Sign-in.** The mailbox's address and its password, as in The Mighty Queue.
 - **Mail server and port.** `secure.emailsrvr.com`, port 587 with STARTTLS: Rackspace's other encrypted port, which PhoenixEvent's sending code already supports. Port 465 would need a change to that code.
 - **Where the settings live.** In the environment file on the droplet, `/srv/phoenixevent/app/backend/.env`, readable by the service only: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`. The password is never written in the repository, the specification or a conversation; the owner enters it on the droplet.
 - **Until it is set up.** With `SMTP_HOST` empty, every email is written to the service's log in place of being sent.
-- **Checking it.** Once set, the service is restarted and a test email is sent to the owner.
+- **Checking it.** Once set, the service is restarted and a test email is sent to the owner. Done December 2, 2026: the test email reached the owner's inbox.
 
 ### 8C.3 Open decisions
 
