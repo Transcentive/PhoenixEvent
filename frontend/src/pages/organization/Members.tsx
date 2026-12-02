@@ -54,7 +54,25 @@ export default function Members() {
                 </Link>
                 {m.email && <span className="pe-list__email">{m.email}</span>}
               </span>
-              <span className="pe-list__roles">{m.roles.join("; ")}</span>
+              <span className="pe-list__roles pe-member-events">
+                {m.events.map((e) => (
+                  <span key={e.event} className="pe-member-event">
+                    <span className="pe-member-event__name">{e.event}</span>
+                    {e.board && <span>Event board: {e.board}</span>}
+                    {e.chaired.length > 0 && (
+                      <span>
+                        {e.chaired.length === 1 ? "Station chaired" : "Stations chaired"}: {e.chaired.join(", ")}
+                      </span>
+                    )}
+                    {e.joined.length > 0 && (
+                      <span>
+                        {e.joined.length === 1 ? "Station joined" : "Stations joined"}: {e.joined.join(", ")}
+                      </span>
+                    )}
+                    {e.registrant && <span>Registered</span>}
+                  </span>
+                ))}
+              </span>
               {administrator && (
                 <button className="pe-btn pe-btn--secondary" type="button" onClick={() => setChanging(m.id)}>
                   Change roles

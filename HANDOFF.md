@@ -340,3 +340,4 @@ is in `docs/specification/`.
   with approval live on Create/Edit station. My choices are in spec 5B.7 as
   Proposed. Not deployed.
 - 2026-12-02: he asked that the Station page simply show that a station requires approval: the "How joining works here" text replaced by a "Requires approval" badge for those not in the station; a member sees "You are in". Committed with feature 11; not deployed.
+- 2026-12-02: Members (O2), at his request: each member's roles grouped by event, with labeled lines only where they apply: "Event board", "Station chaired", "Station joined", "Registered". Station deputy chair does not exist yet, so no such line. A board position trumps a station position: events with a board seat are listed first, and the board line comes first within an event (his option 2). Uncommitted.

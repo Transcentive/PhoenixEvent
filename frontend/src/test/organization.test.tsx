@@ -38,8 +38,16 @@ describe("O2, Members", () => {
       http.get("/api/v1/members", () =>
         HttpResponse.json({
           members: [
-            { id: "c", name: "Grace Okafor", email: "grace@example.org", roles: ["Board Member, Turkey Triathlon"] },
-            { id: "a", name: "dreyes", roles: ["Event Chair, Turkey Triathlon", "Board Member, Book Fair (Deputy Board Chair)"] },
+            { id: "c", name: "Grace Okafor", email: "grace@example.org", roles: [], events: [{ event: "Turkey Triathlon", board: "Board Member", chaired: [], joined: ["The Turkey Dunk"], registrant: false }] },
+            {
+              id: "a",
+              name: "dreyes",
+              roles: [],
+              events: [
+                { event: "Book Fair", board: "Board Member (Deputy Board Chair)", chaired: [], joined: [], registrant: false },
+                { event: "Turkey Triathlon", board: null, chaired: ["Turkey Stuff"], joined: [], registrant: false },
+              ],
+            },
           ],
         }),
       ),
@@ -48,7 +56,10 @@ describe("O2, Members", () => {
     expect(screen.getByText("grace@example.org")).toBeInTheDocument();
     const list = screen.getByRole("region", { name: "Members" });
     expect(within(list).getByRole("link", { name: "dreyes" })).toHaveAttribute("href", "/profile");
-    expect(screen.getByText("Event Chair, Turkey Triathlon; Board Member, Book Fair (Deputy Board Chair)")).toBeInTheDocument();
+    expect(screen.getByText("Station chaired: Turkey Stuff")).toBeInTheDocument();
+    expect(screen.getByText("Event board: Board Member (Deputy Board Chair)")).toBeInTheDocument();
+    expect(screen.getByText("Station joined: The Turkey Dunk")).toBeInTheDocument();
+    expect(screen.queryByText(/Stations? deputy/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Change roles" })).not.toBeInTheDocument();
   });
 });

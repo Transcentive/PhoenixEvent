@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -55,6 +56,30 @@ func TestStations(t *testing.T) {
 	// Appointment as Station Chair made Sam a participant (5D.1).
 	if ok, _ := isParticipant(ctx, s.db, e.ID, sam.ID); !ok {
 		t.Error("the Station Chair is not a participant")
+	}
+	// Members names the station a Station Chair heads.
+	members, _ := s.Members(ctx, org, admin)
+	found := false
+	for _, m := range members {
+		if m.ID == sam.ID && len(m.Events) == 1 && m.Events[0].Event == "Halloween Bash" &&
+			slices.Equal(m.Events[0].Chaired, []string{"Face Painting"}) && m.Events[0].Board == nil {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("Members did not name the station: %+v", members)
+	}
+	// A board position trumps a station position: an event with a board seat
+	// comes before one with only a station.
+	for _, m := range members {
+		seen := false
+		for _, ev := range m.Events {
+			if ev.Board == nil {
+				seen = true
+			} else if seen {
+				t.Errorf("%s: an event with a board seat came after one without: %+v", m.Name, m.Events)
+			}
+		}
 	}
 	if err := s.AddToStation(ctx, org, kim.ID, e.ID, fp.ID, kim.ID); fieldOf(err) != "person" {
 		t.Errorf("a non-participant joined: %v", err)

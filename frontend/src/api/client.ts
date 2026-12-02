@@ -227,6 +227,17 @@ export interface Member {
   name: string;
   email?: string;
   roles: string[];
+  events: MemberEvent[];
+}
+
+/* What a member does in one event, in labeled sections. Only what applies is
+   filled. */
+export interface MemberEvent {
+  event: string;
+  board: string | null;
+  chaired: string[];
+  joined: string[];
+  registrant: boolean;
 }
 
 export const getMembers = (accessToken: string) =>

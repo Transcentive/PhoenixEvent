@@ -291,6 +291,8 @@ Example: Dana Reyes is Station Chair of Haunted Hallway in Halloween Bash, so O2
 
 **Roles on O8 when set to Private (Confirmed, for the time being).** The owner ruled on November 1, 2026: "for the time being show role on profile page even if role is set to private. Revisit after reviewing." The owner confirmed the same day that the page meant is O8. O8 shows each officer's roles whatever level the officer has set for Roles on A8 (8B.4). The owner will revisit this after review.
 
+**How O2 shows a member's roles (Confirmed).** The owner ruled on December 2, 2026: a member's roles on O2 are organized by labeled sections, event by event. Under each event's name come only the lines that apply: the seat on the event board ("Event board: Board Member (Deputy Board Chair)"), the stations chaired, the stations deputy-chaired once that position exists, and the stations joined as a member. A Station Chair's line names the station. A board position trumps a station position: the events in which the member holds a board seat are listed first, and within an event the board line comes first (the owner's choice of the same day).
+
 ### 4A.11 An invitation is to an event (Confirmed)
 
 The owner ruled this on October 14, 2026.
