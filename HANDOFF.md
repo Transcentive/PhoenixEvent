@@ -348,3 +348,4 @@ is in `docs/specification/`.
 - 2026-12-02: Approval queue (S4) made sortable at his request: Sort by Oldest first (default), Newest first, Name A to Z, Name Z to A; applies to Waiting and Decided. Uncommitted.
 - 2026-12-03: he tested registration decline and sign-up (station request) decline. Registration (feature 6) now fully tested by him.
 - 2026-12-03: deployed c924077 (with 7c99120, 2ad0d14) to the droplet; migration 000014 applied; data counts unchanged (3 orgs, 71 accounts, 9 events, 10 registrations); dump /root/pe-backups/pre-deploy-2026-12-03-143732/. Ben Okoro and Clara Dunn exist on the Mac only.
+- 2026-12-03: he tested the Members page changes (2ad0d14).
