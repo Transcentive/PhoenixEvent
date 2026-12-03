@@ -341,3 +341,9 @@ is in `docs/specification/`.
   Proposed. Not deployed.
 - 2026-12-02: he asked that the Station page simply show that a station requires approval: the "How joining works here" text replaced by a "Requires approval" badge for those not in the station; a member sees "You are in". Committed with feature 11; not deployed.
 - 2026-12-02: Members (O2), at his request: each member's roles grouped by event, with labeled lines only where they apply: "Event board", "Station chaired", "Station joined", "Registered". Station deputy chair does not exist yet, so no such line. A board position trumps a station position: events with a board seat are listed first, and the board line comes first within an event (his option 2). Uncommitted.
+- 2026-12-02: he ruled the test-account passwords stay as they are, on the live site too.
+- 2026-12-02: he tested Join a station with approval (7c99120). Not deployed.
+- 2026-12-02: test account Ben Okoro (ben.okoro@example.org) added to Lincoln PTA on the Mac only, registered for no event, to test registration; in the test accounts list.
+- 2026-12-02: he tested registration approval. Test account Clara Dunn (clara.dunn@example.org) added on the Mac only, to test declining.
+- 2026-12-02: Approval queue (S4) made sortable at his request: Sort by Oldest first (default), Newest first, Name A to Z, Name Z to A; applies to Waiting and Decided. Uncommitted.
+- 2026-12-03: he tested registration decline and sign-up (station request) decline. Registration (feature 6) now fully tested by him.

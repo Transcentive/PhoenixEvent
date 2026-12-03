@@ -725,6 +725,24 @@ describe("Register for event", () => {
     expect(sent).toEqual({ approve: true });
   });
 
+  it("sorts the Approval queue", async () => {
+    const entry = (id: string, name: string, sent: string) => ({ id, person_id: id, name, status: "pending", sent_at: sent, decided_by: null, decided_position: null, decided_at: null });
+    signedInAt(
+      "/events/e1/registrations",
+      profile,
+      http.get("/api/v1/events/e1/registrations", () =>
+        HttpResponse.json({ event: EVENT, waiting: [entry("a", "Zoe Adams", "2026-11-28T15:00:00Z"), entry("b", "Ben Okoro", "2026-11-29T15:00:00Z")], decided: [] }),
+      ),
+    );
+    await screen.findByText("2 registrations are waiting for a decision.");
+    const names = () => screen.getAllByRole("link").map((l) => l.textContent).filter((t) => t === "Zoe Adams" || t === "Ben Okoro");
+    expect(names()).toEqual(["Zoe Adams", "Ben Okoro"]);
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "name");
+    expect(names()).toEqual(["Ben Okoro", "Zoe Adams"]);
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "newest");
+    expect(names()).toEqual(["Ben Okoro", "Zoe Adams"]);
+  });
+
   it("lists participants, with the unassigned pool, and My registrations", async () => {
     signedInAt(
       "/events/e1/participants",
