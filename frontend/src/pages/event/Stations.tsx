@@ -4,6 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
   addToStation,
+  vacateStationChair,
+  getSuccession,
+  successionAction,
+  type Succession,
+  type SuccessionAction,
+  resignStationChair,
+  type StationReplaceWhy,
   getStationApproval,
   requestToJoin,
   withdrawRequest,
@@ -249,7 +256,9 @@ function StationView({ detail }: { detail: StationDetail }) {
           <h1 className="pe-page-title">{st.name}</h1>
           <StationBadge station={st} />
           {st.join_mode === "with_approval" && !st.you_are_in && (
-            <span className="pe-badge pe-badge--neutral">Requires approval</span>
+            <span className="pe-badge pe-badge--neutral">
+              Requires approval
+            </span>
           )}
         </div>
         <p className="pe-lead">{chairLine(st)}</p>
@@ -315,6 +324,7 @@ function StationView({ detail }: { detail: StationDetail }) {
           {st.join_mode === "with_approval" &&
             detail.participant &&
             !st.you_are_in && <RequestPanel detail={detail} onChange={store} />}
+          {detail.can_resign && <ResignStationChair detail={detail} />}
           {detail.can_leave && (
             <button
               className="pe-btn pe-btn--secondary"
@@ -327,6 +337,9 @@ function StationView({ detail }: { detail: StationDetail }) {
           )}
         </section>
       </div>
+      {!st.chair_id && detail.members.length > 0 && (
+        <ChairSuccession detail={detail} />
+      )}
     </>
   );
 }
@@ -483,6 +496,7 @@ function RosterView({ detail }: { detail: StationDetail }) {
   const { event: e, station: st } = detail;
   const [assigning, setAssigning] = useState(false);
   const [removing, setRemoving] = useState<StationMember | null>(null);
+  const [replacing, setReplacing] = useState(false);
   const [chair, setChair] = useState("");
   const store = useStore(e.id, st.id);
   const appoint = useMutation({
@@ -549,43 +563,63 @@ function RosterView({ detail }: { detail: StationDetail }) {
               ))}
             </div>
           )}
+          {detail.can_replace && (
+            <div className="pe-actions">
+              <button
+                className="pe-btn pe-btn--secondary"
+                type="button"
+                onClick={() => setReplacing(true)}
+              >
+                Replace chair
+              </button>
+            </div>
+          )}
           {detail.can_manage && !st.chair_id && (
             <div className="pe-stack pe-stack--tight">
               <h3 className="pe-card__title">Appoint the Station Chair</h3>
               {appoint.isError && <Alert>{message(appoint.error)}</Alert>}
-              <div className="pe-field">
-                <label className="pe-field__label" htmlFor={chairId}>
-                  Station Chair
-                </label>
-                <select
-                  className="pe-input"
-                  id={chairId}
-                  value={chair}
-                  onChange={(ev) => setChair(ev.target.value)}
-                >
-                  <option value="">Choose a member</option>
-                  {(detail.chair_candidates ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="pe-field__hint">
-                  Until the station has a chair it is closed, marked "No Station
-                  Chair". The chair takes 1 spot in this station, or keeps the
-                  spot they hold.
-                </span>
-              </div>
-              <div className="pe-actions">
-                <button
-                  className="pe-btn pe-btn--secondary"
-                  type="button"
-                  disabled={!chair || appoint.isPending}
-                  onClick={() => appoint.mutate()}
-                >
-                  Appoint Station Chair
-                </button>
-              </div>
+              {detail.members.length > 0 ? (
+                <p className="pe-dialog__body">
+                  People are in this station, so the seat is offered to them
+                  first, or they elect a chair. See below.
+                </p>
+              ) : (
+                <div className="pe-field">
+                  <label className="pe-field__label" htmlFor={chairId}>
+                    Station Chair
+                  </label>
+                  <select
+                    className="pe-input"
+                    id={chairId}
+                    value={chair}
+                    onChange={(ev) => setChair(ev.target.value)}
+                  >
+                    <option value="">Choose a member</option>
+                    {(detail.chair_candidates ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pe-field__hint">
+                    Until the station has a chair it is closed, marked "No
+                    Station Chair". The chair takes 1 spot in this station, or
+                    keeps the spot they hold.
+                  </span>
+                </div>
+              )}
+              {detail.members.length === 0 && (
+                <div className="pe-actions">
+                  <button
+                    className="pe-btn pe-btn--secondary"
+                    type="button"
+                    disabled={!chair || appoint.isPending}
+                    onClick={() => appoint.mutate()}
+                  >
+                    Appoint Station Chair
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -612,11 +646,24 @@ function RosterView({ detail }: { detail: StationDetail }) {
             number of people in the station is refused, with a message naming
             how many must leave first.
           </p>
-          <p className="pe-dialog__body">People join this station at once.</p>
+          <p className="pe-dialog__body">
+            {st.join_mode === "with_approval"
+              ? "People join this station with the Station Chair's approval."
+              : "People join this station at once."}
+          </p>
         </section>
       </div>
       {assigning && (
         <AssignDialog detail={detail} onClose={() => setAssigning(false)} />
+      )}
+      {!st.chair_id && detail.members.length > 0 && (
+        <ChairSuccession detail={detail} />
+      )}
+      {replacing && (
+        <ReplaceChairDialog
+          detail={detail}
+          onClose={() => setReplacing(false)}
+        />
       )}
       {removing && (
         <RemoveDialog
@@ -789,6 +836,475 @@ function RemoveDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+/* Resign as Station Chair (5D.3): the chair keeps the spot and stays a
+   participant; the station closes until it has a chair (5B.1). */
+function ResignStationChair({ detail }: { detail: StationDetail }) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const store = useStore(e.id, st.id);
+  const [asking, setAsking] = useState(false);
+  const save = useMutation({
+    mutationFn: () => resignStationChair(session!.access_token, e.id, st.id),
+    onSuccess: (d) => {
+      store(d);
+      setAsking(false);
+    },
+  });
+  useEscape(() => setAsking(false));
+  return (
+    <>
+      <button
+        className="pe-btn pe-btn--secondary"
+        type="button"
+        onClick={() => setAsking(true)}
+      >
+        Resign as Station Chair
+      </button>
+      {asking && (
+        <div
+          className="pe-scrim pe-overlay"
+          onClick={(ev) => ev.target === ev.currentTarget && setAsking(false)}
+        >
+          <div
+            className="pe-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="resign-title"
+          >
+            <h1 className="pe-dialog__title" id="resign-title">
+              Resign as Station Chair of {st.name}?
+            </h1>
+            <p className="pe-dialog__body">
+              You keep your spot in {st.name} and stay a participant of {e.name}
+              . Until the event board appoints a new Station Chair, the station
+              is closed, marked "No Station Chair".
+            </p>
+            {save.isError && <Alert>{message(save.error)}</Alert>}
+            <div className="pe-dialog__actions">
+              <button
+                className="pe-btn pe-btn--secondary"
+                type="button"
+                autoFocus
+                onClick={() => setAsking(false)}
+              >
+                Keep my seat
+              </button>
+              <button
+                className="pe-btn pe-btn--danger"
+                type="button"
+                disabled={save.isPending}
+                onClick={() => save.mutate()}
+              >
+                Resign
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* D2, Replace chair, for a Station Chair (5D.3): the event board records
+   why the chair leaves; only the Event Chair terminates. The seat then
+   opens, and is filled by offers or an election (December 3, 2026). */
+function ReplaceChairDialog({
+  detail,
+  onClose,
+}: {
+  detail: StationDetail;
+  onClose: () => void;
+}) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const store = useStore(e.id, st.id);
+  const queryClient = useQueryClient();
+  const [why, setWhy] = useState<StationReplaceWhy | "">("");
+  const save = useMutation({
+    mutationFn: () =>
+      vacateStationChair(
+        session!.access_token,
+        e.id,
+        st.id,
+        why as StationReplaceWhy,
+      ),
+    onSuccess: (d) => {
+      store(d);
+      void queryClient.invalidateQueries({ queryKey: ["succession"] });
+      onClose();
+    },
+  });
+  useEscape(onClose);
+  const reasons: { value: StationReplaceWhy; label: string }[] = [
+    { value: "resigned", label: "The chair resigned" },
+    ...(detail.can_terminate
+      ? [
+          {
+            value: "termination" as const,
+            label: "Termination, by the Event Chair",
+          },
+        ]
+      : []),
+    { value: "illness", label: "An illness leaves the chair unable to resign" },
+    { value: "death", label: "The chair died" },
+  ];
+  const leaves = why === "illness" || why === "death";
+  return (
+    <div
+      className="pe-scrim pe-overlay"
+      onClick={(ev) => ev.target === ev.currentTarget && onClose()}
+    >
+      <div
+        className="pe-dialog pe-stack"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="replace-title"
+      >
+        <h1 className="pe-dialog__title" id="replace-title">
+          Replace the Station Chair of {st.name}
+        </h1>
+        <fieldset className="pe-field">
+          <legend className="pe-field__label">
+            Why is the chair replaced?
+          </legend>
+          {reasons.map((r) => (
+            <label key={r.value} className="pe-choice">
+              <input
+                type="radio"
+                name="why"
+                checked={why === r.value}
+                onChange={() => setWhy(r.value)}
+              />
+              {r.label}
+            </label>
+          ))}
+        </fieldset>
+        <p className="pe-dialog__body">
+          {why &&
+            (leaves
+              ? `${st.chair_name} is no longer a participant of ${e.name} and leaves its stations. `
+              : `${st.chair_name} keeps their spot in ${st.name} and stays a participant of ${e.name}. `)}
+          The seat then opens. It is offered to the station's members one at a
+          time, or they elect a chair among themselves.
+        </p>
+        {save.isError && <Alert>{message(save.error)}</Alert>}
+        <div className="pe-dialog__actions">
+          <button
+            className="pe-btn pe-btn--secondary"
+            type="button"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            className="pe-btn pe-btn--danger"
+            type="button"
+            disabled={!why || save.isPending}
+            onClick={() => save.mutate()}
+          >
+            Replace chair
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* The open Station Chair seat (5D.3, owner's rulings of December 3, 2026).
+   The event board offers it to the station's members one at a time; once
+   all have declined, to the event's other participants, who may also
+   volunteer. The station's members may instead elect a chair, best with
+   everyone present: the result recorded, or a vote here. */
+function ChairSuccession({ detail }: { detail: StationDetail }) {
+  const { session } = useSession();
+  const { event: e, station: st } = detail;
+  const queryClient = useQueryClient();
+  const key = ["succession", e.id, st.id];
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => getSuccession(session!.access_token, e.id, st.id),
+    enabled: !!session && !st.chair_id,
+    retry: false,
+  });
+  const act = useMutation({
+    mutationFn: (v: { action: SuccessionAction; person?: string }) =>
+      successionAction(session!.access_token, e.id, st.id, v.action, v.person),
+    onSuccess: (out) => {
+      if (out && "phase" in out) queryClient.setQueryData(key, out);
+      else void queryClient.invalidateQueries({ queryKey: key });
+      for (const k of ["station", "stations", "my-registrations"])
+        void queryClient.invalidateQueries({ queryKey: [k] });
+    },
+  });
+  const [offerTo, setOfferTo] = useState("");
+  const [recorded, setRecorded] = useState("");
+  const offerId = useId();
+  const recordId = useId();
+  const sc = query.data;
+  if (!sc) return null;
+  const run = (action: SuccessionAction, person?: string) =>
+    act.mutate({ action, person });
+  const busy = act.isPending;
+  const memberStatus = (m: Succession["members"][number]) =>
+    m.declined
+      ? "Declined"
+      : m.offered
+        ? "Offered, waiting for an answer"
+        : "Not yet offered";
+  return (
+    <section className="pe-card pe-stack" aria-labelledby="succession-heading">
+      <h2 className="pe-card__title" id="succession-heading">
+        The Station Chair seat is open
+      </h2>
+      {act.isError && <Alert>{message(act.error)}</Alert>}
+      {sc.my_offer && (
+        <div className="pe-stack pe-stack--tight">
+          <p className="pe-dialog__body">
+            You are offered the seat of Station Chair of {st.name}.
+          </p>
+          <div className="pe-actions">
+            <button
+              className="pe-btn pe-btn--primary"
+              type="button"
+              disabled={busy}
+              onClick={() => run(["POST", "accept"])}
+            >
+              Accept
+            </button>
+            <button
+              className="pe-btn pe-btn--secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => run(["POST", "decline"])}
+            >
+              Decline
+            </button>
+          </div>
+        </div>
+      )}
+      {sc.officer && (
+        <div className="pe-stack pe-stack--tight">
+          <p className="pe-dialog__body">
+            {sc.phase === "members"
+              ? "Offer the seat to the station's members one at a time. The next member is offered it only after a refusal."
+              : "Every station member declined. The seat is open to the event's other participants: offer it to one at a time, or appoint one who volunteered. The new chair takes a spot in the station."}
+          </p>
+          {sc.members.length > 0 && (
+            <div className="pe-list">
+              {sc.members.map((m) => (
+                <div key={m.id} className="pe-list__item">
+                  <span className="pe-list__name">{m.name}</span>
+                  <span className="pe-list__email">{memberStatus(m)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {sc.pending && (
+            <div className="pe-actions">
+              <span className="pe-dialog__body">
+                Offered to {sc.pending.name}. Waiting for an answer.
+              </span>
+              <button
+                className="pe-btn pe-btn--secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => run(["DELETE", "offer"])}
+              >
+                Withdraw offer
+              </button>
+            </div>
+          )}
+          {!sc.pending && (sc.offer_to ?? []).length > 0 && (
+            <div className="pe-field">
+              <label className="pe-field__label" htmlFor={offerId}>
+                Offer the seat to
+              </label>
+              <div className="pe-actions">
+                <select
+                  className="pe-input"
+                  id={offerId}
+                  value={offerTo}
+                  onChange={(ev) => setOfferTo(ev.target.value)}
+                >
+                  <option value="">
+                    {sc.phase === "members"
+                      ? "Choose a station member"
+                      : "Choose a participant"}
+                  </option>
+                  {(sc.offer_to ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="pe-btn pe-btn--secondary"
+                  type="button"
+                  disabled={!offerTo || busy}
+                  onClick={() => {
+                    run(["POST", "offer"], offerTo);
+                    setOfferTo("");
+                  }}
+                >
+                  Offer the seat
+                </button>
+              </div>
+            </div>
+          )}
+          {sc.volunteers.length > 0 && (
+            <div className="pe-stack pe-stack--tight">
+              <h3 className="pe-card__title">Volunteers</h3>
+              <div className="pe-list">
+                {sc.volunteers.map((v) => (
+                  <div key={v.id} className="pe-list__item">
+                    <span className="pe-list__name">{v.name}</span>
+                    <button
+                      className="pe-btn pe-btn--secondary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        run(["POST", "appoint-volunteer"], v.person_id)
+                      }
+                    >
+                      Appoint {v.name}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {sc.can_volunteer && (
+        <div className="pe-actions">
+          <span className="pe-dialog__body">
+            Every station member declined the seat. Participants of {e.name} may
+            volunteer.
+          </span>
+          <button
+            className="pe-btn pe-btn--secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => run(["POST", "volunteer"])}
+          >
+            Volunteer to chair
+          </button>
+        </div>
+      )}
+      {sc.volunteered && (
+        <div className="pe-actions">
+          <span className="pe-dialog__body">
+            You volunteered to chair {st.name}.
+          </span>
+          <button
+            className="pe-btn pe-btn--secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => run(["DELETE", "volunteer"])}
+          >
+            Withdraw
+          </button>
+        </div>
+      )}
+      {sc.can_record && (
+        <div className="pe-stack pe-stack--tight">
+          <h3 className="pe-card__title">Election by the station's members</h3>
+          <p className="pe-dialog__body">
+            The station's members may elect a chair among themselves, best with
+            everyone present. Record the result of an election held in person,
+            or hold the vote here.
+          </p>
+          <div className="pe-field">
+            <label className="pe-field__label" htmlFor={recordId}>
+              Elected chair
+            </label>
+            <div className="pe-actions">
+              <select
+                className="pe-input"
+                id={recordId}
+                value={recorded}
+                onChange={(ev) => setRecorded(ev.target.value)}
+              >
+                <option value="">Choose a station member</option>
+                {sc.members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="pe-btn pe-btn--secondary"
+                type="button"
+                disabled={!recorded || busy}
+                onClick={() => run(["POST", "record-election"], recorded)}
+              >
+                Record the election
+              </button>
+            </div>
+          </div>
+          {sc.can_start_vote && (
+            <div>
+              <button
+                className="pe-btn pe-btn--secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => run(["POST", "vote"])}
+              >
+                Start a vote
+              </button>
+            </div>
+          )}
+          {sc.election && (
+            <div className="pe-stack pe-stack--tight">
+              <p className="pe-dialog__body">
+                Vote started by {sc.election.started_by}. {sc.election.voted} of{" "}
+                {sc.members.length}{" "}
+                {sc.members.length === 1 ? "member has" : "members have"} voted.
+                The most votes wins; a tie elects no one.
+              </p>
+              <div className="pe-list">
+                {sc.election.tally.map((t) => (
+                  <div key={t.id} className="pe-list__item">
+                    <div className="pe-list__who">
+                      <span className="pe-list__name">{t.name}</span>
+                      <span className="pe-list__email">
+                        {t.votes} {t.votes === 1 ? "vote" : "votes"}
+                        {sc.election!.my_vote === t.id ? " · your vote" : ""}
+                      </span>
+                    </div>
+                    {sc.can_vote && sc.election!.my_vote !== t.id && (
+                      <button
+                        className="pe-btn pe-btn--secondary"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => run(["PUT", "vote"], t.id)}
+                      >
+                        Vote for {t.name}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {sc.election.can_close && (
+                <div>
+                  <button
+                    className="pe-btn pe-btn--secondary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run(["POST", "vote/close"])}
+                  >
+                    Close the vote
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

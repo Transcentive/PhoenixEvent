@@ -397,6 +397,9 @@ type MyRegistration struct {
 	SeatHolder bool        `json:"seat_holder"`
 	CanCancel  bool        `json:"can_cancel"`
 	Stations   []MyStation `json:"stations"`
+	// Board: the person's position on the event board, or "" (5D.3).
+	Board  string `json:"board"`
+	Deputy bool   `json:"deputy"`
 }
 
 // MyRegistrations lists the person's events in the organization: their
@@ -436,6 +439,10 @@ func (s *Service) MyRegistrations(ctx context.Context, org *Organization, actorI
 			return nil, err
 		}
 		m.Stations = append(m.Stations, stations...)
+		if err := s.db.QueryRow(ctx, `SELECT position, deputy FROM event_board WHERE event_id = $1 AND account_id = $2`, e.ID, actorID).
+			Scan(&m.Board, &m.Deputy); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
 		out = append(out, m)
 	}
 	return out, nil

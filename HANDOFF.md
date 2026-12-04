@@ -182,7 +182,6 @@ Built as suggestions, easy to change; not rules until he rules.
 
 ## Not built yet
 
-- Replace chair (D2) for a Station Chair (stations not built yet).
 - Appointment making the person a participant (5D): waits for registration.
 - A phone drawing of Create event (S1); it uses the shared phone layout.
 
@@ -349,3 +348,5 @@ is in `docs/specification/`.
 - 2026-12-03: he tested registration decline and sign-up (station request) decline. Registration (feature 6) now fully tested by him.
 - 2026-12-03: deployed c924077 (with 7c99120, 2ad0d14) to the droplet; migration 000014 applied; data counts unchanged (3 orgs, 71 accounts, 9 events, 10 registrations); dump /root/pe-backups/pre-deploy-2026-12-03-143732/. Ben Okoro and Clara Dunn exist on the Mac only.
 - 2026-12-03: he tested the Members page changes (2ad0d14).
+- 2026-12-03: built at his direction: resigning a seat (5D.3) and Replace chair (D2) for a Station Chair. `accounts/seats.go`, routes DELETE /events/:id/board/seat, DELETE and POST .../stations/:station/chair(/replacement). Resign on My registrations (board seats) and on the station page (Station Chair); Replace chair on the Station roster. No migration. Choices in spec 5D.3 as Proposed. Uncommitted, awaiting his test.
+- 2026-12-03: filling a vacant Station Chair seat, ruled and built (migration 000015, `accounts/succession.go`): offers in PhoenixEvent to station members one at a time; once all decline, offers to participants and volunteers; election recorded or voted. Replace chair now records why and opens the seat. Proposed details and one Open item in spec 5D.3. Uncommitted, awaiting his test.

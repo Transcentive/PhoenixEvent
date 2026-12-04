@@ -583,6 +583,24 @@ describe("Stations", () => {
     chair_candidates: null,
   };
 
+  const SUCCESSION = {
+    phase: "members",
+    members: [{ id: "m2", name: "Lee Park", declined: false, offered: false }],
+    offers: [],
+    pending: null,
+    my_offer: null,
+    election: null,
+    officer: true,
+    offer_to: [{ id: "m2", name: "Lee Park" }],
+    volunteers: [],
+    can_volunteer: false,
+    volunteered: false,
+    can_record: true,
+    can_start_vote: true,
+    can_vote: false,
+    station_member: false,
+  };
+
   it("lets a participant join a station with an open spot", async () => {
     let joined = false;
     signedInAt(
@@ -633,6 +651,79 @@ describe("Stations", () => {
     const confirm = screen.getByRole("alertdialog", { name: "Remove Lee Park from Haunted Hallway?" });
     await userEvent.click(within(confirm).getByRole("button", { name: "Remove from station" }));
     await waitFor(() => expect(removed).toBe("m2"));
+  });
+
+  it("replaces the Station Chair (D2): records why and opens the seat", async () => {
+    let sent: unknown = null;
+    signedInAt(
+      "/events/e1/stations/s1/roster",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1", () => HttpResponse.json({ ...DETAIL, can_replace: true, can_terminate: false })),
+      http.post("/api/v1/events/e1/stations/s1/chair/vacancy", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...DETAIL, station: { ...STATION, chair_id: null, chair_name: null, status: "closed" } });
+      }),
+      http.get("/api/v1/events/e1/stations/s1/succession", () => HttpResponse.json(SUCCESSION)),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Replace chair" }));
+    const dialog = screen.getByRole("dialog", { name: "Replace the Station Chair of Haunted Hallway" });
+    expect(within(dialog).queryByRole("radio", { name: /Termination/ })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "The chair resigned" }));
+    expect(within(dialog).getByText(/keeps their spot/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Replace chair" }));
+    await waitFor(() => expect(sent).toEqual({ why: "resigned" }));
+    expect(await screen.findByRole("heading", { name: "The Station Chair seat is open" })).toBeInTheDocument();
+  });
+
+  it("offers the open seat to station members one at a time, and records an election", async () => {
+    const calls: string[] = [];
+    let state: Record<string, unknown> = SUCCESSION;
+    signedInAt(
+      "/events/e1/stations/s1",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1", () =>
+        HttpResponse.json({ ...DETAIL, can_join: false, station: { ...STATION, chair_id: null, chair_name: null, status: "closed" }, members: [DETAIL.members[1]] }),
+      ),
+      http.get("/api/v1/events/e1/stations/s1/succession", () => HttpResponse.json(state)),
+      http.post("/api/v1/events/e1/stations/s1/succession/offer", async ({ request }) => {
+        calls.push(`offer ${JSON.stringify(await request.json())}`);
+        state = { ...SUCCESSION, offer_to: [], pending: { id: "o1", person_id: "m2", name: "Lee Park", kind: "offer", status: "pending", made_at: "2026-12-03T10:00:00Z", answered_at: null }, members: [{ id: "m2", name: "Lee Park", declined: false, offered: true }] };
+        return HttpResponse.json(state);
+      }),
+      http.post("/api/v1/events/e1/stations/s1/succession/record-election", async ({ request }) => {
+        calls.push(`record ${JSON.stringify(await request.json())}`);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    expect(await screen.findByText(/Offer the seat to the station's members one at a time/)).toBeInTheDocument();
+    expect(screen.getByText("Not yet offered")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Offer the seat to"), "m2");
+    await userEvent.click(screen.getByRole("button", { name: "Offer the seat" }));
+    expect(await screen.findByText("Offered to Lee Park. Waiting for an answer.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Offer the seat to")).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Elected chair"), "m2");
+    await userEvent.click(screen.getByRole("button", { name: "Record the election" }));
+    await waitFor(() => expect(calls).toEqual(['offer {"person":"m2"}', 'record {"person":"m2"}']));
+  });
+
+  it("lets the Station Chair resign and keep the spot", async () => {
+    let resigned = false;
+    signedInAt(
+      "/events/e1/stations/s1",
+      profile,
+      http.get("/api/v1/events/e1/stations/s1", () =>
+        HttpResponse.json({ ...DETAIL, can_join: false, can_resign: true, station: { ...STATION, you_are_in: true } }),
+      ),
+      http.delete("/api/v1/events/e1/stations/s1/chair", () => {
+        resigned = true;
+        return HttpResponse.json({ ...DETAIL, can_join: false, can_resign: false, station: { ...STATION, chair_id: null, chair_name: null, status: "closed", you_are_in: true } });
+      }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Resign as Station Chair" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Resign as Station Chair of Haunted Hallway?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Resign" }));
+    await waitFor(() => expect(resigned).toBe(true));
+    expect(await screen.findByText(/No Station Chair/)).toBeInTheDocument();
   });
 
   it("creates a station from S3 and shows a refused capacity under its field", async () => {
@@ -776,6 +867,32 @@ describe("Register for event", () => {
     expect(screen.getByText("You are in 1 station.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Leave station" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel registration" })).toBeInTheDocument();
+  });
+
+  it("lets a Board Member resign on My registrations; the Event Chair is told how", async () => {
+    let resigned = false;
+    signedInAt(
+      "/my-registrations",
+      profile,
+      http.get("/api/v1/my-registrations", () =>
+        HttpResponse.json({
+          registrations: [
+            { event: EVENT, status: "approved", seat_holder: true, can_cancel: false, stations: [], board: "member", deputy: true },
+            { event: { ...EVENT, id: "e2", name: "Book Fair" }, status: "approved", seat_holder: true, can_cancel: false, stations: [], board: "chair", deputy: false },
+          ],
+        }),
+      ),
+      http.delete("/api/v1/events/e1/board/seat", () => {
+        resigned = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    expect(await screen.findByText("Board Member (Deputy Board Chair)")).toBeInTheDocument();
+    expect(screen.getByText("To resign, tell Organization Leadership")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Resign" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Resign as Board Member (Deputy Board Chair) of Halloween Bash?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Resign" }));
+    await waitFor(() => expect(resigned).toBe(true));
   });
 });
 

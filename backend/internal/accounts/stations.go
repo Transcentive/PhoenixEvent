@@ -72,6 +72,11 @@ type StationDetail struct {
 	MyRequest  *StationRequest `json:"my_request"`
 	CanDecide  bool            `json:"can_decide"`
 	Waiting    int             `json:"waiting"`
+	// Seats (5D.3): the Station Chair resigns; the event board replaces the
+	// chair with D2; only the Event Chair terminates.
+	CanResign    bool `json:"can_resign"`
+	CanReplace   bool `json:"can_replace"`
+	CanTerminate bool `json:"can_terminate"`
 	// AssignCandidates: participants of the event not in this station (D3).
 	AssignCandidates []Candidate `json:"assign_candidates"`
 	// ChairCandidates: members of the organization who may be appointed
@@ -255,6 +260,15 @@ func (s *Service) GetStation(ctx context.Context, org *Organization, actorID, ev
 		if err := s.db.QueryRow(ctx, `SELECT count(*) FROM station_requests WHERE station_id = $1 AND status = 'pending'`, st.ID).Scan(&d.Waiting); err != nil {
 			return nil, err
 		}
+	}
+	d.CanResign = st.ChairID != nil && *st.ChairID == actorID
+	d.CanReplace = d.CanManage && st.ChairID != nil
+	if d.CanReplace {
+		p, err := positionOf(ctx, s.db, e.ID, actorID)
+		if err != nil {
+			return nil, err
+		}
+		d.CanTerminate = p == PositionChair
 	}
 	// A Station Chair resigns the seat before leaving the station (5D.3).
 	d.CanLeave = st.YouAreIn && (st.ChairID == nil || *st.ChairID != actorID)
@@ -482,21 +496,15 @@ func (s *Service) AppointStationChair(ctx context.Context, org *Organization, ac
 	if chair != nil {
 		return FieldErrors{{"person", "This station already has a Station Chair."}}
 	}
-	var in bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM station_members WHERE station_id::text = $1 AND account_id = $2)`,
-		stationID, personID).Scan(&in); err != nil {
+	if taken > 0 {
+		// People are in the station: they are offered the seat first, or
+		// elect a chair among themselves (owner's rulings of December 3, 2026).
+		return FieldErrors{{"person", "People are in this station. Offer the seat to them first, or they elect a chair."}}
+	}
+	if err := joinAsChair(ctx, tx, org, stationID, personID, actorID, capacity, taken); err != nil {
 		return err
 	}
-	if !in {
-		if taken >= capacity {
-			return FieldErrors{{"person", "Every spot in this station is taken. Raise its capacity first."}}
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO station_members (station_id, organization_id, account_id, added_by) VALUES ($1, $2, $3, $4)`,
-			stationID, org.ID, personID, actorID); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.Exec(ctx, `UPDATE stations SET chair_account_id = $1 WHERE id::text = $2`, personID, stationID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE stations SET chair_account_id = $1, chair_vacated_at = NULL WHERE id::text = $2`, personID, stationID); err != nil {
 		return err
 	}
 	if err := audit(ctx, tx, org.ID, actorID, "station.chair_appointed", map[string]any{

@@ -11,6 +11,7 @@ import {
   getRegistration,
   registerForEvent,
   removeFromStation,
+  resignBoardSeat,
   type MyRegistration,
   type QueueEntry,
   type RegistrationState,
@@ -503,6 +504,94 @@ export function MyRegistrationsPage() {
   );
 }
 
+const BOARD_LABEL = {
+  chair: "Event Chair",
+  member: "Board Member",
+  event_administrator: "Event Administrator",
+} as const;
+
+/* A seat on the event board, with Resign (5D.3). A person who resigns stays
+   a participant. The Event Chair resigns through Replace chair (D2), which
+   Organization Leadership records. */
+function BoardSeat({ mine }: { mine: MyRegistration }) {
+  const { session } = useSession();
+  const refresh = useRefresh();
+  const [asking, setAsking] = useState(false);
+  const e = mine.event;
+  const label =
+    (mine.board && BOARD_LABEL[mine.board]) +
+    (mine.deputy ? " (Deputy Board Chair)" : "");
+  const save = useMutation({
+    mutationFn: () => resignBoardSeat(session!.access_token, e.id),
+    onSuccess: () => {
+      setAsking(false);
+      refresh();
+    },
+  });
+  return (
+    <div className="pe-list">
+      <div className="pe-list__item">
+        <div className="pe-list__who">
+          <span className="pe-list__name">Event board</span>
+          <span className="pe-list__email">{label}</span>
+        </div>
+        {mine.board === "chair" ? (
+          <span className="pe-list__email">
+            To resign, tell Organization Leadership
+          </span>
+        ) : (
+          <button
+            className="pe-btn pe-btn--secondary"
+            type="button"
+            onClick={() => setAsking(true)}
+          >
+            Resign
+          </button>
+        )}
+      </div>
+      {asking && (
+        <div
+          className="pe-scrim pe-overlay"
+          onClick={(ev) => ev.target === ev.currentTarget && setAsking(false)}
+        >
+          <div
+            className="pe-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="resign-board-title"
+          >
+            <h1 className="pe-dialog__title" id="resign-board-title">
+              Resign as {label} of {e.name}?
+            </h1>
+            <p className="pe-dialog__body">
+              You leave the event board and stay a participant of {e.name}.
+            </p>
+            {save.isError && <Alert>{message(save.error)}</Alert>}
+            <div className="pe-dialog__actions">
+              <button
+                className="pe-btn pe-btn--secondary"
+                type="button"
+                autoFocus
+                onClick={() => setAsking(false)}
+              >
+                Keep my seat
+              </button>
+              <button
+                className="pe-btn pe-btn--danger"
+                type="button"
+                disabled={save.isPending}
+                onClick={() => save.mutate()}
+              >
+                Resign
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MyEvent({ mine }: { mine: MyRegistration }) {
   const { session } = useSession();
   const refresh = useRefresh();
@@ -564,7 +653,9 @@ function MyEvent({ mine }: { mine: MyRegistration }) {
                   {st.name}
                 </Link>
                 {st.chair && (
-                  <span className="pe-list__email">Station Chair</span>
+                  <span className="pe-list__email">
+                    Station Chair · resign on the station's page
+                  </span>
                 )}
               </div>
               {!st.chair && (
@@ -581,6 +672,7 @@ function MyEvent({ mine }: { mine: MyRegistration }) {
           ))}
         </div>
       )}
+      {mine.board && <BoardSeat mine={mine} />}
       <div className="pe-actions">
         {mine.status === "approved" && (
           <Link className="pe-btn pe-btn--primary" to={`/events/${e.id}`}>

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -163,4 +164,125 @@ func (h *handlers) decideRequest(c *gin.Context) {
 		return
 	}
 	h.stationRequests(c)
+}
+
+// resignStationChair: the Station Chair resigns the seat and keeps the spot
+// (5D.3).
+func (h *handlers) resignStationChair(c *gin.Context) {
+	err := h.accounts.ResignSeat(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), accounts.SeatStation, c.Param("station"))
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	h.station(c)
+}
+
+// vacateStationChair is D2, Replace chair, for a Station Chair (5D.3): it
+// records why the chair leaves and opens the seat.
+func (h *handlers) vacateStationChair(c *gin.Context) {
+	var body struct {
+		Why string `json:"why"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		abort(c, http.StatusBadRequest, "bad_request", "The form did not arrive. Try again.")
+		return
+	}
+	err := h.accounts.VacateStationChair(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"), body.Why)
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	h.station(c)
+}
+
+// succession is the vacant seat: offers, volunteers and the vote.
+func (h *handlers) succession(c *gin.Context) {
+	out, err := h.accounts.GetSuccession(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"))
+	if h.refused(c, err) {
+		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+// successionAction runs one action on the vacant seat, then answers with
+// the seat as it stands, or 204 once it is filled.
+func (h *handlers) successionAction(act func(c *gin.Context, person string) error) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var body struct {
+			Person string `json:"person"`
+		}
+		_ = c.ShouldBindJSON(&body)
+		if err := act(c, body.Person); h.fieldErrors(c, err) || h.refused(c, err) {
+			return
+		}
+		out, err := h.accounts.GetSuccession(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), c.Param("station"))
+		if errors.Is(err, accounts.ErrNotFound) {
+			c.Status(http.StatusNoContent)
+			return
+		}
+		if h.refused(c, err) {
+			return
+		}
+		c.JSON(http.StatusOK, out)
+	}
+}
+
+func (h *handlers) successionRoutes(r gin.IRoutes) {
+	base := "/events/:id/stations/:station/succession"
+	a := h.accounts
+	ids := func(c *gin.Context) (string, string, string) { return account(c).ID, c.Param("id"), c.Param("station") }
+	r.GET(base, h.succession)
+	r.POST(base+"/offer", h.successionAction(func(c *gin.Context, p string) error {
+		me, e, st := ids(c)
+		return a.OfferStationChair(c.Request.Context(), organization(c), me, e, st, p)
+	}))
+	r.DELETE(base+"/offer", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		return a.WithdrawChairOffer(c.Request.Context(), organization(c), me, e, st)
+	}))
+	r.POST(base+"/accept", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		return a.AnswerChairOffer(c.Request.Context(), organization(c), me, e, st, true)
+	}))
+	r.POST(base+"/decline", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		return a.AnswerChairOffer(c.Request.Context(), organization(c), me, e, st, false)
+	}))
+	r.POST(base+"/volunteer", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		return a.VolunteerForChair(c.Request.Context(), organization(c), me, e, st)
+	}))
+	r.DELETE(base+"/volunteer", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		return a.WithdrawVolunteer(c.Request.Context(), organization(c), me, e, st)
+	}))
+	r.POST(base+"/appoint-volunteer", h.successionAction(func(c *gin.Context, p string) error {
+		me, e, st := ids(c)
+		return a.AppointVolunteer(c.Request.Context(), organization(c), me, e, st, p)
+	}))
+	r.POST(base+"/record-election", h.successionAction(func(c *gin.Context, p string) error {
+		me, e, st := ids(c)
+		return a.RecordElection(c.Request.Context(), organization(c), me, e, st, p)
+	}))
+	r.POST(base+"/vote", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		return a.StartVote(c.Request.Context(), organization(c), me, e, st)
+	}))
+	r.PUT(base+"/vote", h.successionAction(func(c *gin.Context, p string) error {
+		me, e, st := ids(c)
+		return a.CastVote(c.Request.Context(), organization(c), me, e, st, p)
+	}))
+	r.POST(base+"/vote/close", h.successionAction(func(c *gin.Context, _ string) error {
+		me, e, st := ids(c)
+		_, err := a.CloseVote(c.Request.Context(), organization(c), me, e, st)
+		return err
+	}))
+}
+
+// resignBoardSeat: a Board Member or the Event Administrator resigns their
+// seat on the event board and stays a participant (5D.3).
+func (h *handlers) resignBoardSeat(c *gin.Context) {
+	err := h.accounts.ResignSeat(c.Request.Context(), organization(c), account(c).ID, c.Param("id"), accounts.SeatBoard, "")
+	if h.fieldErrors(c, err) || h.refused(c, err) {
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
